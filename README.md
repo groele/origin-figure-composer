@@ -1,10 +1,16 @@
-# 科研组图助手 0.5.0-dev.2
+# 图联 FigureLink
 
-**Origin Figure Composer** 可以按毫米规划 Origin 坐标轴框，也可以把来自不同软件的图片拼成一张科研图，导出可继续排版的 PowerPoint 幻灯片。
+**OriginPro × PowerPoint 科研组图工具包**。把图页留白不同、字号不一的图排到同一张纸上，按实际轴框对齐。在 OriginPro 修改数据后，按图窗名批量换图，保留已有版式和标题。导出时，PowerPoint 中的图片、编号、图注可以分别编辑。
 
-这是开发预览。用新版桌面 Chrome 或 Edge 打开本目录的 **Workbench.html** 即可离线拼图，无需 Office 或 Origin。当前 [公开稳定版 v0.4.0](https://github.com/groele/origin-figure-composer/releases/tag/v0.4.0) 不含本次新增的轴框标定、字高对齐、工具栏、版式模板和印前检查。
+[双端协同与安装](LINK.md) · [功能地图](FEATURES.md) · [两页对照 PPTX](demo/alignment.pptx) · [多页组稿](SLIDES.md) · [自动化批处理](batch/README.md) · [审阅助手](ai/README.md) · [离线刻度识别](ai/TICKS.md)
 
-[工具栏安装与验收](native/INSTALL.md) · [Matplotlib 接入](integrations/README.md) · [模块和扩展计划](CORE.md) · [Origin C 试验](native/README.md) · [测试结果](TESTS.md) · [原始设计](Origin-Figure-Design.md)
+**打开即用**。下载 [GitHub 版本](https://github.com/groele/origin-figure-composer/releases/latest)，解压后用新版桌面 Chrome 或 Edge 打开源码包根目录的 **Workbench.html**。完整工具包的入口是 **OriginFigureComposer/Workbench.html**。工作台离线运行，不需要宏、Python、Origin 或 Office。窗口关闭前请分别保存规划、拼图和组稿。
+
+**桌面插件处于试用阶段**。OriginPro 端提供工具栏脚本，PowerPoint 端提供可审阅的 VBA 与功能区构建脚本。尚未通过 Windows 实机验收，未提供预编译 OPX 或 PPAM。双端通过文件交接，不自动改动原始工程或同步旧幻灯片。项目沿用 origin-figure-composer 仓库、OriginFigureComposer 安装目录和 OFC 文件格式。
+
+![图联工作台中的双端协同、轴框对齐和幻灯片导出](demo/workbench.png)
+
+[工具栏安装与验收](native/INSTALL.md) · [按图名换图](integrations/REFRESH.md) · [Matplotlib](integrations/README.md) · [FigureKit API](sdk/README.md) · [架构](CORE.md) · [设计规范](DESIGN.md) · [验证记录](TESTS.md) · [原始设计](Origin-Figure-Design.md)
 
 ## 先看四张图如何对齐
 
@@ -17,14 +23,19 @@
 3. 选 **轴框等宽**、**轴框等高** 或 **参考字等高** 后确认。工作台对齐各自可用区域内的左、下边距，保留完整图片和原比例。轴框宽高比或文字比例不同，就需要选择优先项。预览上方会给出其余差值，单位为毫米。辅助线只在预览中显示。
 4. 若要兼顾轴框等宽和字高，先选等宽，点 **查看源图字号调整建议**，指定参照面板和调整目标。调整目标可独立选择轴框等宽或等高，切换预览不会改变倍率。假设某图建议倍率为 1.25，原来刻度为 8 pt，可在 Origin 中试用 10 pt，保持图页和轴框尺寸重新导出。替换后请重新标定。倍率是按墨迹高度估算的，无法从像素反推出原始磅数或直接重排图内文字。
 
+在检查表中填写当前源图字号可下载 `figure-fonts.csv`。输入的磅数仅供本次换算，关闭页面后需重新填写。
+
 标定绑定到图片，随图片换位。候选区和「铺满裁剪」图片暂停参与对齐，移回并完整显示可恢复。保存带标定的工程需要本版本或更高版本才能重开。分享版式时请导出模板，下一批图单独标定。
 
 ## 快速开始
 
 - **从 Origin 取图**。用「Origin 组图」设置行列和图窗短名，在「从 Origin 批量取图」下载 layout.json。用工具栏 Capture 选择该方案。回到「图片拼图与 PPT」，点击「打开拼图」载入生成的 origin-collage.json。取图按短名取整页 PNG，保留纸张、行列和顺序，使用新的等距图片网格。原生工具处于试用阶段，尚待 Windows Origin 实机验证，不含 OPX。
+- **更新一组图**。打开旧拼图，展开「双端协同 → 按图名换图」，选择同一实验的新取图工程。图窗名必须完全匹配，候选区和旧标题保留。更换后重新检查标定和输出质量，已有组稿页需重新加入。
 - **从 Matplotlib 取图**。将 integrations/matplotlib_ofc.py 放在绘图脚本旁，调用 `save_collage("plots.json", [ax1, ax2])`。每个轴来自一张不同的 Figure。打开拼图后直接使用随图传入的轴框。脚本检测选定轴的文字边界并提示源图越界。
+- **推荐版式**。在「按图推荐版式」中优先考虑各图大小、图片间留白或低 DPI 图数。仅推荐当前可见并完整显示的图片。遇到裁剪请先复核可见区域。
 - **复用版式**。点「导出模板」，以后在另一个项目点「套用模板」。版式会调整页面、适配方式、裁剪位置、编号、字号等，本地图片和标题按原顺序保留。模板较大时会重新纳入候选区，请复核。新建和套用都支持撤销。
 - **检查成品**。展开「印前检查」，查看每张图的实际有效 DPI、可见比例和建议可见像素。点击面板编号定位，再按需调整尺寸或更换高分辨率原图。目标 DPI 跟随 PNG 选项，低于目标时会提示，仍可导出。
+- **智能审阅**。离线检查九类常见排版问题。可用外部脚本选择本机兼容服务或 OpenAI，只发送排版数值、代号和问题代码。模型只能选取候选版式并排列已有问题，是否应用由你决定。
 - **导出汇报文件**。选择 PowerPoint 16∶9 或 4∶3，点击「导出组图」定位按钮，再选择 PPTX。原图的图内文字仍是像素，自动编号和手填标题可作为独立文本框编辑。
 
 ## 图片拼图与 PPT
@@ -33,17 +44,18 @@
 2. 从 20 种版式中选择主图、对照或多联图，或点「按全部图片排版」生成规则网格。自定义布局中，`AAB/AAC` 表示左侧一张跨两行的大图，右侧上下两张小图。用 `.` 留空，重复字母须连成矩形。最多 8 行 × 8 列、26 张图片。
 3. 选择论文、A4、PowerPoint 宽屏或标准尺寸，按毫米调整页面、边距和间距。双击面板可替换图片，拖动缩略图可交换位置。默认等比完整显示，选择「铺满裁剪」后可调焦点。注意核对刻度、图例和比例尺。
 4. 设定统一的编号与标题字号。选择面板可查看源图在当前排版下的估算 DPI。图片内部的文字、曲线和坐标轴仍为像素。若要统一这些字号，请先在源软件中按预定成品尺寸处理。
-5. 检查所有面板都已填满。点击「PowerPoint · PPTX」可得到一页幻灯片，在 PowerPoint 中分别移动图片、编辑编号与标题，或将这些对象复制到已有演示文稿。跨机器打开时请复核字体替换和文字宽度。
+5. 检查所有面板都已填满。点击「PowerPoint · PPTX」可得到一页幻灯片，在 PowerPoint 中分别移动图片、编辑编号与标题，或将这些对象复制到已有演示文稿。跨机器打开时请复核字体替换和文字宽度。需要多页时，用「多页组稿」将同样尺寸的页面按顺序加入。每页保存加入时的画面。
 
 | 软件或场景 | 交换方式 | 保留的内容 |
 |---|---|---|
 | Matplotlib | 从 Python 脚本写出 OFC-collage-2 | 完整图页、指定轴框和可选字高，曲线数据留在 Python |
 | PowerPoint、Word、Excel | 读取 .pptx、.docx、.xlsx | 按包内媒体文件名排列的内嵌位图。原文档中的页面顺序、裁剪、图表数据和文字框不会还原 |
-| PowerPoint、兼容的演示软件 | 导出 .pptx | 一页、独立图片与文字框，按所选页面尺寸输出，透明背景转白底 |
+| PowerPoint、兼容的演示软件 | 导出 .pptx | 单页或多页，独立图片与文字框，按所选页面尺寸输出，透明背景转白底 |
+| 阅读和校样 | 导出 .pdf | 浏览器端生成单页位图 PDF，透明处按白色合成。批处理使用 Chromium 打印，编号和图注通常可检索 |
 | Word、WPS、投稿系统 | 导出 .png 或复制图片 | 扁平位图，96、150、300、600、1200 DPI 可选。浏览器拒绝剪贴板权限时请下载后插入 |
 | Inkscape 等矢量编辑器 | 导出 .svg | 嵌入位图和可编辑的编号、标题文本，保留毫米页面尺寸 |
 
-**分享前请检查**。Office 提取可能包括隐藏图片、装饰素材和原先被裁掉的内容。缩减版式时，多余图片放入候选区。PPTX、SVG 和 PNG 只输出当前面板，图片按可见区域重新编码。保存的 `collage.json` 则包含全部原图、文件名和候选区，适合自己续编。工作台本地运算，不上传文件，关闭前请主动保存。
+**分享前请检查**。Office 提取可能包括隐藏图片、装饰素材和原先被裁掉的内容。缩减版式时，多余图片放入候选区。单页 PPTX、SVG、PDF 和 PNG 只输出当前面板，图片按可见区域重新编码。保存的 `collage.json` 则包含全部原图、文件名和候选区，适合自己续编。工作台本地运算，不上传文件，关闭前请主动保存。
 
 **文件限制**。每份 Office 文档最多 128 MiB，支持常规、未加密的新版文件，跳过外部链接，不支持旧版 .ppt、.doc、.xls、宏、动画和矢量媒体提取。读取压缩媒体需要浏览器支持 `DecompressionStream('deflate-raw')`。每份拼图的原图合计上限 32 MiB、9600 万像素。单图及 PNG 输出上限为 3200 万像素，长边上限 16384 像素。大图重新编码后体积可能增大，若触及内存限制请降低原图分辨率或拆分拼图。提高导出 DPI 无法补回原图细节。
 
@@ -66,7 +78,7 @@
 
 ## 交付范围
 
-Origin-Figure-Design.html 提供可互动的设计说明，Origin-Figure-Design.md 可维护。文档中 P0 至 V2 是规划。现有原型只实现其中一部分。模板版本迁移、原生图层与文字外边界直接读取、原生图窗预览、图源自动恢复、字体替换识别、PDF 验收和 OPX 安装尚未完成。
+Origin 的 Quick 和 Calibrate 可尝试读取未关联的单个二维图层，并用 Pillow 检查导出图的四条边。无法确定时需在工作台标定。多图层自动映射、直接改写图内位图文字、PDF/X 印刷认证和实时双向同步均不在当前范围内。Origin-Figure-Design.html 和同名 Markdown 文件保留早期规划。
 
 当前核心计算在浏览器中执行，Origin C 只消费指定网格并检查结果。后续原生实现应共享几何测试样本，遇到输出差异须显式报告。工程与数据另行归档。开源参考、许可与采用边界详见设计第 09 节。离线页面内置 [PptxGenJS 4.0.1](https://github.com/gitbrent/PptxGenJS) 及其打包依赖，来源、校验值与许可详见 [第三方声明](vendor/NOTICES.txt)。早期设计文档中的依赖和功能范围以当时原型为准。
 
@@ -74,6 +86,9 @@ Origin-Figure-Design.html 提供可互动的设计说明，Origin-Figure-Design.
 
 | 文件 | 用途 |
 |---|---|
+| slide-book.json | 多页 OFC-book-1 快照，含可见内容、文字、顺序和本地页名 |
+| review-request.json / review-result.json | 排版摘要与审核选择。只对生成请求的版面有效 |
+| figure-fonts.csv | 可选的字号换算工作表，仅含面板代号和测量、换算值等信息 |
 | origin-collage.json | Origin 取图结果，使用与拼图工程相同的格式，含完整图及图名 |
 | figure-recipe.json | OFC-recipe-1 模板，含可见面板的适配规则和焦点，不含图像、文件名或标题文本 |
 | figure-proof.json | OFC-proof-1 检查报告，含逐面板几何、字号、清晰度、裁剪比例和已标定的轴框及字高差值 |
@@ -97,6 +112,9 @@ python -B src/verify.py --browser
 python -B src/verify.py --all
 python -B src/benchmark.py
 python -B src/plugin.py --output OriginFigureComposer.zip
+python -B src/examples.py output-examples
+python -B src/distribution.py --examples output-examples --output FigureLink.zip
+python -B src/sdk.py --output figure-kit.js
 ~~~
 
-推荐 Node.js 20 及以上版本与 Python 3.12。默认检查不需要网络，包含构建一致性、布局、图片头、Office 媒体、PNG 与原生代码生成器测试。加上 `--browser` 运行两套工作台和设计页的离线回归，需 Python Playwright 和 Chromium，可用 OFC_CHROMIUM 指定可执行文件。使用 `--all` 会增加 Matplotlib 图表样本测试，启动 LibreOffice 和 Inkscape 做互操作验证。基准脚本输出 JSON，工具栏打包命令须指定新的目标文件。第三方应用依赖与实机验证范围见 [TESTS.md](TESTS.md)。以上检查都不会启动 Origin。
+推荐 Node.js 20 及以上版本与 Python 3.12。默认检查不需要网络，包含构建一致性、布局、图片头、Office 媒体、PNG 与原生代码生成器测试。加上 `--browser` 运行两套工作台和设计页的离线回归，需 Python Playwright 和 Chromium，可用 OFC_CHROMIUM 指定可执行文件。使用 `--all` 增加 Matplotlib 图表、批处理与 Tesseract 数字识别，启动 LibreOffice 和 Inkscape 做互操作验证。设置 OFC_PWSH 可指定测试加载项构建的 PowerShell。基准脚本输出 JSON，工具栏打包命令须指定新的目标文件。第三方应用依赖与实机验证范围见 [TESTS.md](TESTS.md)。以上检查都不会启动 Origin。
