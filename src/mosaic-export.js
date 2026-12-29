@@ -78,7 +78,7 @@ const MosaicExport = (() => {
                     {type: 'image/svg+xml;charset=utf-8'});
   }
 
-  async function png(svg, widthMm, heightMm, dpi) {
+  async function raster(svg, widthMm, heightMm, dpi, pdf) {
     const {width, height} = dimensions(widthMm, heightMm, dpi);
     const source = pixelSvg(svg, width, height);
     if (typeof document === 'undefined' || typeof Image === 'undefined' ||
@@ -101,8 +101,16 @@ const MosaicExport = (() => {
       canvas.height = height;
       const ctx = canvas.getContext('2d');
       if (!ctx) throw new Error(problem);
+      if (pdf) {
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, width, height);
+      }
       ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(image, 0, 0, width, height);
+      if (pdf) {
+        problem = 'PDF 编码失败，请使用新版浏览器或减小页面尺寸和 DPI。';
+        return await FigurePDF.render(ctx, width, height, widthMm, heightMm);
+      }
       problem = 'PNG 编码失败，请减小图片尺寸或降低 DPI 后重试。';
       encoded = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
       if (!encoded) throw new Error(problem);
@@ -115,7 +123,9 @@ const MosaicExport = (() => {
     return setDensity(encoded, width, height, dpi);
   }
 
-  return Object.freeze({dimensions, png});
+  const png = (svg, w, h, dpi) => raster(svg, w, h, dpi, false);
+  const pdf = (svg, w, h, dpi) => raster(svg, w, h, dpi, true);
+  return Object.freeze({dimensions, png, pdf});
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = MosaicExport;

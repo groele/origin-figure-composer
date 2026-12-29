@@ -8,3 +8,12 @@ run -pyf "%YOriginFigureComposer\origin_bridge.py" "capture";
 
 [Collage]
 run -pyf "%YOriginFigureComposer\origin_bridge.py" "collage";
+
+[Diagnose]
+run -pyf "%YOriginFigureComposer\origin_bridge.py" "diagnose";
+
+[Quick]
+run -pyf "%YOriginFigureComposer\origin_bridge.py" "quick";
+
+[Calibrate]
+run -pyf "%YOriginFigureComposer\origin_bridge.py" "calibrate";

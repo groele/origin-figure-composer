@@ -31,15 +31,26 @@ def build():
     if not expected or hashlib.sha256(bundle.encode("utf-8")).hexdigest() != expected[1]:
         raise ValueError("PowerPoint bundle differs from vendor/NOTICES.txt")
     parts["OFFICE_VENDOR"] = "/*\n" + notices + "\n*/\n" + bundle
-    parts["COLLAGE_TOOLS"] = "\n".join(read("src/" + name + ".js") for name in
-                                          ("mosaic", "image-header", "office-media", "mosaic-export",
-                                           "axis-align", "axis-detect", "axis-demo", "axis-editor",
-                                           "figure-scene", "figure-preview", "recipe", "proof", "raster-cache", "collage"))
-    parts["COLLAGE_STYLE"] = read("src/collage.css") + "\n" + read("src/axis-editor.css")
-    page = read("src/workbench.html")
-    if page.count("<!--COLLAGE_BODY-->") != 1:
-        raise ValueError("Missing collage markup slot")
-    page = page.replace("<!--COLLAGE_BODY-->", read("src/collage.html") + "\n" + read("src/axis-editor.html"))
+    parts["WORKBENCH_STYLE"] = read("src/base.css") + "\n" + read("src/origin.css")
+    parts["AXIS_DETECT"] = read("src/axis-detect.js")
+    modules = (
+        "mosaic", "pdf-export", "image-header", "office-media", "mosaic-export",
+        "axis-align", "axis-worker", "axis-demo", "axis-editor", "figure-scene",
+        "figure-preview", "recipe", "proof", "raster-cache", "figure-kit",
+        "slide-book", "kit-ui", "review", "review-ui", "workspace-ui", "collage",
+    )
+    styles = ("collage", "axis-editor", "slide-book", "kit", "workspace")
+    parts["COLLAGE_TOOLS"] = "\n".join(read(f"src/{name}.js") for name in modules)
+    parts["COLLAGE_STYLE"] = "\n".join(read(f"src/{name}.css") for name in styles)
+    page, collage = read("src/workbench.html"), read("src/collage.html")
+    if page.count("<!--COLLAGE_BODY-->") != 1 or collage.count("<!--BOOK-->") != 1:
+        raise ValueError("Missing workbench markup slot")
+    if collage.count("<!--REVIEW-->") != 1:
+        raise ValueError("Missing review markup slot")
+    collage = collage.replace("<!--REVIEW-->", read("src/review.html"))
+    markup = (collage.replace("<!--BOOK-->", read("src/slide-book.html")),
+              read("src/axis-editor.html"), read("src/tool-map.html"))
+    page = page.replace("<!--COLLAGE_BODY-->", "\n".join(markup))
     for name, content in parts.items():
         marker = f"/*{name}*/"
         if page.count(marker) != 1 or "</script" in content.lower():

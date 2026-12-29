@@ -1,21 +1,29 @@
 <div id="collage" hidden>
 <div class="mc-bar">
-  <button class="go" id="mcAdd">＋ 添加图片</button>
+  <button class="go" id="mcAdd">添加图片</button>
   <input type="file" id="mcFiles" multiple hidden accept=".png,.jpeg,.jpg,.webp,.pptx,.docx,.xlsx">
   <button id="mcOffice">从 Office 提取</button>
   <button id="mcAxisDemo" title="打开四张数学函数图的示例，可撤销">四图对齐示例</button>
   <input type="file" id="mcOfficeFile" hidden accept=".pptx,.docx,.xlsx">
   <span class="mc-spacer"></span>
-  <button id="mcUndo">撤销</button><button id="mcRedo">重做</button>
   <button id="mcNew">新建拼图</button>
-  <button id="mcLoad">打开拼图</button><input type="file" id="mcLoadFile" hidden accept=".json">
-  <button id="mcSave">保存拼图</button>
-  <button id="mcExportJump" class="go">导出组图 ↓</button>
+  <button id="mcBookJump">多页组稿</button>
+  <button id="mcExportJump" class="go">导出组图</button>
 </div>
 <div id="mcStatus" role="status" aria-live="polite"></div>
 <div class="mc-grid">
 <div class="mc-pane">
   <h2>选择版式 <small>20 种</small></h2>
+  <details id="mcSuggest">
+    <summary>按图推荐版式</summary>
+    <label>优先考虑<select id="mcPriority">
+      <option value="balanced">均衡各图大小</option>
+      <option value="area">减少图片间留白</option>
+      <option value="resolution">减少低 DPI 图片</option>
+    </select></label>
+    <p class="note" role="status" id="mcChoiceHint"></p>
+    <div id="mcChoices"></div>
+  </details>
   <div id="mcPickTemplates" aria-label="版式模板"></div>
   <p class="note" id="mcCurrent"></p>
   <button id="mcArrange" title="使用全部已导入图片，包括候选区，重新生成规则网格">按全部图片排版</button>
@@ -23,7 +31,7 @@
     <button id="mcOpenRecipe">套用模板</button><input id="mcRecipeFile" type="file" accept=".json" hidden>
     <button id="mcSaveRecipe">导出模板</button>
   </div>
-  <p class="note">模板只存版式、样式和裁剪位置，保留本地图片及标题。</p>
+  <p class="note">模板只含版式和样式，不含图片与标题。</p>
   <details id="mcCustom"><summary>自定义跨格布局</summary>
     <p class="note">每行等长，用 A–Z 表示面板，重复字母合并为矩形，点号留空。用换行或 / 分行。</p>
     <textarea rows="3" id="mcPattern" aria-label="自定义布局" spellcheck="false" maxlength="100"></textarea>
@@ -49,7 +57,7 @@
   </div>
 </div>
 <div class="mc-pane mc-center">
-  <div class="mc-top"><h2>拼图预览</h2><span id="mcCount"></span></div>
+  <div class="mc-top"><h2>拼图预览</h2><button id="mcReviewJump">智能审阅</button><span id="mcCount"></span><button class="expand-view" id="collageFocus" title="专注预览" aria-label="专注预览" aria-pressed="false"></button></div>
   <div class="mc-align">
     <div class="mc-align-tools">
       <button id="mcAxisSetup" class="go">标定轴框</button>
@@ -72,7 +80,8 @@
   <div class="mc-inner">
     <p id="mcHint"></p>
     <div id="mcTray" aria-label="图片顺序"></div>
-    <p class="note">单击选中，双击替换。可拖入文件、粘贴图片，或拖动缩略图交换位置。缩小版式会将多余图片放入候选区。点「按全部图片排版」可重新纳入候选图片。</p>
+    <p class="note">双击换图，拖动缩略图换位。候选图可通过「按全部图片排版」重新加入。</p>
+    <!--REVIEW-->
     <details id="mcProof">
       <summary>印前检查 <span id="mcProofSummary"></span></summary>
       <p class="note">按成品尺寸和实际可见像素估算有效 DPI。点击编号可选中原图。清晰度提示不影响导出。</p>
@@ -81,26 +90,27 @@
           <label>参照面板 <select id="mcFontAnchor"></select></label>
           <label>调整目标 <select id="mcFontTarget"><option value="width">轴框等宽</option><option value="height">轴框等高</option></select></label>
         </div>
-        <p class="note">按调整目标估算，切换预览不影响建议。请在源软件中将刻度字号乘以表中倍率，重新导出并复核。适用于相同字体、同一字符且图页和轴框尺寸不变的情况。</p>
+        <p class="note">按调整目标估算，切换预览不影响建议。请在源软件中将刻度字号乘以表中倍率，重新导出并复核。适用于相同字体、同一字符且图页和轴框尺寸不变的情况。原字号为临时换算值，未写入工程。</p>
       </div>
       <div class="mc-check-scroll">
-        <table><thead><tr><th>面板</th><th>有效 DPI</th><th>可见面积</th><th>建议可见像素</th><th id="mcAxisColumn" hidden>轴框 / 字高 mm</th><th id="mcRatioColumn" hidden>源字号倍率</th></tr></thead>
+        <table><thead><tr><th>面板</th><th>有效 DPI</th><th>可见面积</th><th>建议可见像素</th><th id="mcAxisColumn" hidden>轴框 / 字高 mm</th><th id="mcRatioColumn" hidden>倍率</th><th id="mcPointColumn" hidden>原字号 → 建议 pt</th></tr></thead>
           <tbody id="mcProofRows"></tbody>
         </table>
       </div>
-      <button id="mcSaveProof">导出检查报告</button>
+      <div class="mc-export"><button id="mcSaveProof">导出检查报告</button><button id="mcSaveType" hidden>字号调整表 CSV</button></div>
       <p class="note">JSON 报告只含排版与检查数据，省去图片、文件名和标题内容。</p>
     </details>
     <div class="divider">
       <h2 id="mcExports" tabindex="-1">导出组图</h2>
       <div class="mc-export"><button class="go" id="mcPptx">PowerPoint · PPTX</button>
-        <button id="mcSvg">SVG</button><button id="mcPng">PNG</button>
+        <button id="mcSvg">SVG</button><button id="mcPdf" title="按所选 DPI 输出无损位图 PDF，透明处转白底">PDF</button><button id="mcPng">PNG</button>
         <button id="mcCopy">复制图片</button>
         <select id="mcDpi" aria-label="位图输出 DPI"><option>96</option><option>150</option><option selected>300</option><option>600</option><option>1200</option></select><span class="note">DPI</span>
       </div>
       <p id="mcMetrics" class="note"></p>
-      <p class="note">PPTX 保留独立图片、编号与标题文本框。PNG 适用于 Word、WPS 和投稿，SVG 适用于 Inkscape 等矢量编辑器。位图内原有坐标和文字保持为像素。</p>
+      <p class="note">PPTX 保留独立图片、编号与标题文本框。PNG 适用于 Word、WPS 和投稿，SVG 适用于 Inkscape 等矢量编辑器。PDF 按指定 DPI 生成一页无损位图，透明背景转白色。图内原有坐标和文字保持为像素。</p>
     </div>
+    <!--BOOK-->
   </div>
 </div>
 <div class="mc-pane">
@@ -117,7 +127,7 @@
     <label>裁剪位置 · 上下<input id="mcY" type="range" min="0" max="100" step="1"></label>
     <p class="note">裁剪可能隐藏刻度或比例尺，请复核后导出。</p>
   </div>
-  <button id="mcApplyFit">应用到当前版式全部面板</button>
+  <button id="mcApplyFit">应用适配到当前版式</button>
   <h3 class="divider">编号与文字</h3>
   <div class="two">
     <label>自动编号<select id="mcLabels"><option value="lower">(a)</option><option value="upper">A</option><option value="number">1</option><option value="none">无</option></select></label>
@@ -126,7 +136,7 @@
   <label>页面背景<select id="mcTheme"><option value="light">白色</option><option value="dark">深色</option><option value="clear">透明 · PPT 为白底</option></select></label>
   <details class="divider"><summary>文件兼容与隐私</summary>
     <p class="note">支持 PNG、JPEG、WebP。每次导入最多 26 张，图像文件合计上限 32 MiB。新版 Office 文件按媒体文件名顺序提取内嵌位图，不保留原排版。可能包含已裁剪部分和隐藏图片，分享前请检查。</p>
-    <p class="note">拼图方案包含全部原始图片和候选区。PNG、SVG、PPTX 仅导出当前版式的可见内容。工作台本地运行，不上传文件。</p>
+    <p class="note">拼图方案包含全部原始图片和候选区。PNG、PDF、SVG、PPTX 仅导出当前版式的可见内容。工作台本地运行，不上传文件。</p>
   </details>
 </div>
 </div>

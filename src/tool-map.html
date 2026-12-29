@@ -1,0 +1,87 @@
+<dialog id="toolMap" aria-labelledby="toolMapTitle" aria-describedby="mapIntro">
+  <div class="map-head">
+    <div><h2 id="toolMapTitle">核心功能地图</h2><p id="mapIntro">选择工具，切换时保留当前工作。</p></div>
+    <button id="mapClose" type="button" autofocus aria-label="关闭功能地图">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>关闭
+    </button>
+  </div>
+  <div class="map-body">
+    <div class="map-grid">
+      <div>
+        <h3>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M13 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-7M3 17l5-5 4 4 3-3 5 5"/>
+            <circle cx="8" cy="8.5" r="1.3"/>
+            <path d="M18.5 2.5v7m-3-3 3 3 3-3"/>
+          </svg>
+          图源接入<small aria-hidden="true">01</small>
+        </h3>
+        <p>从 Origin 图窗、图片文件或 Office 文档取图。Matplotlib 可随图传入轴框坐标。</p>
+        <div><button data-jump="mcAdd">图片与 Office</button><button data-jump="bridge">Origin 取图 · 实验</button></div>
+      </div>
+      <div>
+        <h3>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M5 3v18M3 19h18M3 6h4M3 12h4M12 17v4M19 17v4M9 14l3-4 3 2 5-7"/>
+            <path d="M16 5h4v4"/>
+          </svg>
+          标定与对齐<small aria-hidden="true">02</small>
+        </h3>
+        <p>标定图片中的坐标轴，测量字高并估算字号倍率。也可按毫米规划 Origin 轴框。</p>
+        <div><button data-jump="mcAxisSetup">图片标定</button><button data-jump="quickLayout">原生轴框规划</button></div>
+      </div>
+      <div>
+        <h3>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3" y="3.5" width="8.5" height="17" rx="1.5"/>
+            <rect x="15" y="3.5" width="6" height="7" rx="1.5"/>
+            <rect x="15" y="13.5" width="6" height="7" rx="1.5"/>
+          </svg>
+          版式与编排<small aria-hidden="true">03</small>
+        </h3>
+        <p>按图片比例挑选推荐版式，或自行设置跨格、间距和编号。常用布局可保存为模板。</p>
+        <div><button data-jump="mcSuggest">版式推荐</button><button data-jump="mcCustom">自定义布局</button></div>
+      </div>
+      <div>
+        <h3>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="10.5" cy="10.5" r="7.5"/>
+            <path d="m7 10.5 2.5 2.6 4.6-5M16 16l5 5"/>
+          </svg>
+          印前检查<small aria-hidden="true">04</small>
+        </h3>
+        <p>核对有效 DPI、裁剪范围和轴框差异。导出的检查报告会省略原图、文件名和标题。</p>
+        <div><button data-jump="mcProof">逐图检查</button><button data-jump="mcReview">智能审阅</button></div>
+      </div>
+      <div>
+        <h3>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3M12 16v5M8 21h8"/>
+            <path d="m12 11 8-8m-5 0h5v5"/>
+          </svg>
+          导出与交付<small aria-hidden="true">05</small>
+        </h3>
+        <p>导出 PNG、SVG、位图 PDF 或图文分开的 PPTX。等尺寸页面可合成多页演示文稿。</p>
+        <div><button data-jump="mcExports">单页导出</button><button data-jump="mcBook">多页组稿</button></div>
+      </div>
+      <div>
+        <h3>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="16" rx="2"/>
+            <path d="m7 9 3 3-3 3m6 0h4"/>
+          </svg>
+          批处理与扩展<small aria-hidden="true">06</small>
+        </h3>
+        <p>复用版式模板批量出图，或通过 Python 绘图脚本和 JavaScript 接口接入现有流程。</p>
+        <div><button data-jump="mcSaveRecipe">版式模板</button><button id="openScripts" aria-controls="mapScripts">脚本入口</button></div>
+      </div>
+    </div>
+    <details id="mapScripts">
+      <summary>脚本工具<span>在完整工具包中单独运行</span></summary>
+      <p>按照 batch/README.md 安装依赖。将 my-images 和 results 替换为输入和输出目录。</p>
+      <code tabindex="0">python batch/ofc_batch.py my-images -o results</code>
+      <p>Python 绘图接入见 integrations/README.md。JavaScript 接入见 sdk/README.md。</p>
+    </details>
+    <p class="note">关闭页面前，请分别保存 Origin 方案、图片拼图和多页组稿。</p>
+  </div>
+</dialog>

@@ -1,0 +1,21 @@
+<details id="mcReview">
+  <summary>智能审阅 <small>本地检查 · 可选 AI</small></summary>
+  <ol id="mcReviewList"></ol>
+  <p id="mcReviewNone" hidden>未发现当前规则覆盖的问题。请继续核对数据、图例和图内文字。</p>
+  <div id="mcReviewChoice" hidden>
+    <div><b>建议布局　<code id="mcReviewLayout"></code></b><p id="mcReviewDelta"></p></div>
+    <button id="mcReviewUse">应用此版式</button>
+  </div>
+  <p id="mcReviewStatus" role="status"></p>
+  <div class="mc-export">
+    <button id="mcReviewExport">导出评审摘要</button>
+    <button id="mcReviewImport">载入评审结果</button>
+    <input hidden id="mcReviewFile" type="file" accept=".json">
+  </div>
+  <details><summary>如何使用 AI 评审</summary>
+    <p>工作台不联网。导出的摘要只含临时编号、面板字母、测量值、问题代码及最多三个候选方案，不含图片、文件名或标题。几何数据仍可能敏感。</p>
+    <p>在完整工具包目录运行下方命令可离线试用。需要调用本机或云端模型时，请按 ai/README.md 显式配置。不要在此窗口填写密钥。需要识别刻度字高时，参阅 ai/TICKS.md 中的本机 OCR 步骤。</p>
+    <code>python ai/ofc_review.py review-request.json</code>
+    <p>保持当前页面和版面不变，载入脚本生成的 review-result.json。模型建议供复核，只有点「应用此版式」才会改变排版。</p>
+  </details>
+</details>

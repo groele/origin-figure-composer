@@ -1,0 +1,13 @@
+#mcBook{margin-top:14px;padding:10px 12px;background:#f5faf8;border:1px solid #cfe2dc;border-radius:7px;scroll-margin-top:16px}
+#mcBookCount{margin-left:6px;font-size:13px;font-weight:400}
+#mcBookList{list-style:none;max-height:308px;overflow:auto;padding:0;margin:6px 0 12px;scroll-padding:5px}
+#mcBookList:empty{display:none}
+#mcBookList li{display:flex;gap:8px;align-items:center;padding:8px 4px;flex-wrap:wrap;border-top:1px solid var(--line)}
+#mcBookList input{flex:1 1 132px;min-width:90px;margin:0;padding:6px;font-size:14px}
+#mcBookList button{font-size:13px;padding:5px 8px}
+#mcBookList button[aria-pressed=true]{background:var(--accent);color:white}
+#mcBookList span{font-size:13px;min-width:72px}
+#mcBookMessage{color:#215d55;overflow-wrap:anywhere}
+#mcBookMessage.problem{color:var(--red)}
+#mcBookPreview{margin:8px auto 14px;border:1px solid #bfceca;max-width:100%;overflow:hidden}
+#mcBookPreview svg{display:block;width:100%;height:auto;max-height:54vh;box-shadow:none}

@@ -74,6 +74,7 @@
   }
   function switchMode(collage) {
     if(busy)return;
+    if(document.body.classList.contains('focus-view'))document.querySelector('.expand-view').click();
     root.hidden=!collage;
     document.body.classList.toggle('isCollage',collage);
     document.getElementById('tabCollage').setAttribute('aria-pressed',String(collage));
@@ -89,7 +90,7 @@
     get('Exports').scrollIntoView({block:'center'});
   };
   document.addEventListener('keydown',e=>{
-    if(root.hidden||busy||AxisEditor.isOpen()||e.isComposing||e.target.closest('input,textarea,select,[contenteditable]'))return;
+    if(root.hidden||busy||AxisEditor.isOpen()||WorkbenchTools.isOpen()||e.isComposing||e.target.closest('input,textarea,select,[contenteditable]'))return;
     if(e.ctrlKey||e.metaKey){
       const k=e.key.toLowerCase();
       if(k==='z'||k==='y'){e.preventDefault();if(k==='y'||e.shiftKey)rewind(redo,undo);else rewind(undo,redo)}
@@ -97,10 +98,10 @@
   });
   async function run(message,fn){
     if(busy)return;
-    busy=true;root.inert=true;root.setAttribute('aria-busy','true');
+    busy=true;document.querySelector('header').inert=true;root.inert=true;root.setAttribute('aria-busy','true');
     say(message);
     try{await fn()}catch(e){say(e.message||'处理失败，请检查文件或换用较小图片。',true)}
-    finally{busy=false;root.inert=false;root.removeAttribute('aria-busy');clean()}
+    finally{busy=false;document.querySelector('header').inert=false;root.inert=false;root.removeAttribute('aria-busy');clean()}
   }
   function template(pattern) {
     edit(()=>{state.pattern=pattern;selected=0},'已应用版式，图片依次放入新面板，多余图片保留在候选区。');
@@ -246,7 +247,7 @@
     get(file).onchange=e=>{importFiles(e.target.files,replace);e.target.value=''};
   }
   document.addEventListener('paste',e=>{
-    if(root.hidden||busy||AxisEditor.isOpen()||!e.clipboardData?.files.length)return;
+    if(root.hidden||busy||AxisEditor.isOpen()||WorkbenchTools.isOpen()||!e.clipboardData?.files.length)return;
     e.preventDefault();importFiles(e.clipboardData.files);
   });
   for(const name of ['dragover','drop'])document.addEventListener(name,e=>{
@@ -256,7 +257,7 @@
   root.ondragleave=e=>{if(!root.contains(e.relatedTarget))get('Drop').classList.remove('over')};
   root.ondrop=e=>{
     e.preventDefault();get('Drop').classList.remove('over');
-    if(busy||AxisEditor.isOpen()){dragging=null;return}
+    if(busy||AxisEditor.isOpen()||WorkbenchTools.isOpen()){dragging=null;return}
     if(dragging!==null)swap(dragging,idx(e));else importFiles(e.dataTransfer.files);
     dragging=null;
   };
@@ -287,7 +288,7 @@
       }
       edit(()=>{
         state={...initial(),height:136,pattern:'AB/CD',axisMode:'width',slots};selected=0;
-      },'函数示例 · 切换「原始排版」查看留白差异，再比较「轴框等宽」与「参考字等高」。可撤销返回之前的拼图。');
+      },'函数示例 · 切换对齐方式比较留白与字高。撤销可返回原拼图。');
     });
   }
   get('AxisDemo').onclick=demo;
@@ -382,6 +383,7 @@
         next.slots.push(entry);
         if(size(next)>maxBytes||pixels(next)>96000000)invalid();
       }
+      if(calibrated&&!next.slots.some(s=>s.axis))invalid();
       edit(()=>{state=next;selected=0},'已恢复拼图。');
     });
   };
@@ -416,6 +418,10 @@
     }
     return '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="'+state.width+'mm" height="'+state.height+'mm" viewBox="0 0 '+state.width+' '+state.height+'">'+out.join('')+'</svg>';
   }
+  // The source point size is only known by the user. Local scratch entries
+  // move with their specific photo, never with a panel letter or filename.
+  const sourcePoints=new WeakMap();
+  const pointFor=i=>sourcePoints.get(rendered.frames[i].slot.photo);
   function currentFontAdvice(){
     return FigureProof.fontAdvice(proof,get('FontAnchor').value,get('FontTarget').value);
   }
@@ -431,8 +437,16 @@
       anchor.dataset.ids=ids;
     }
     const advice=currentFontAdvice();
-    get('FontPanel').hidden=get('RatioColumn').hidden=!advice;
+    for(const k of ['FontPanel','RatioColumn','PointColumn','SaveType'])get(k).hidden=!advice;
     get('AxisColumn').hidden=!proof.alignment;
+    const entry=(p,i)=>{
+      if(!advice)return '';
+      if(!p.textMm)return '<td colspan="2">—</td>';
+      const factor=advice.factors[p.id],pt=pointFor(i);
+      return '<td>× '+factor.toFixed(3)+'</td><td><input type="number" step="any" min="0.1" max="999" placeholder="pt" '+
+        'aria-label="面板 '+p.id+' 的原刻度字号" data-origin-pt="'+i+'" value="'+(pt??'')+'"> → <strong>'+
+        (pt?(pt*factor).toFixed(2):'—')+'</strong></td>';
+    };
     get('ProofRows').innerHTML=proof.panels.map((p,i)=>{
       const size=p.requiredPx;
       const visible=p.cropped?(p.visiblePercent>99.9?'>99.9%':p.visiblePercent.toFixed(1)+'%'):'100%';
@@ -440,9 +454,34 @@
         (p.missing?'<td colspan="3">待填入</td>':'<td data-low="'+p.lowDpi+'">'+Math.floor(p.dpi)+(p.lowDpi?' · 偏低':'')+
          '</td><td>'+visible+'</td><td>'+size.w+' × '+size.h+'</td>')+
          (proof.alignment?'<td>'+axisSize(p)+'</td>':'')+
-         (advice?'<td>'+(p.textMm?'× '+advice.factors[p.id].toFixed(3):'—')+'</td>':'')+'</tr>';
+         entry(p,i)+'</tr>';
     }).join('');
   }
+  get('ProofRows').oninput=e=>{
+    const field=e.target;
+    if(!field.hasAttribute('data-origin-pt'))return;
+    const i=Number(field.dataset.originPt),photo=rendered.frames[i].slot.photo;
+    const pt=field.validity.valid?field.valueAsNumber:NaN;
+    if(Number.isFinite(pt))sourcePoints.set(photo,pt);
+    else sourcePoints.delete(photo);
+    const k=currentFontAdvice().factors[proof.panels[i].id];
+    field.nextElementSibling.textContent=Number.isFinite(pt)?(pt*k).toFixed(2):'—';
+  };
+  get('SaveType').onclick=()=>{
+    const advice=currentFontAdvice();
+    if(!advice||!get('ProofRows').querySelectorAll('input').length)return;
+    for(const field of get('ProofRows').querySelectorAll('input'))if(!field.reportValidity())return;
+    const rows=[['面板','参照面板','调整目标','轴宽 mm','轴高 mm','实测字高 mm','字号倍率','原刻度 pt','建议刻度 pt']];
+    for(const [i,p] of proof.panels.entries()){
+      if(!p.textMm)continue;
+      const k=advice.factors[p.id],pt=pointFor(i);
+      rows.push([p.id,advice.reference,advice.target==='width'?'等宽':'等高',num(p.axisMm.w),
+        num(p.axisMm.h),num(p.textMm),k.toFixed(6),pt??'',pt?(pt*k).toFixed(2):'']);
+    }
+    const csv=rows.map(row=>row.join(',')).join('\r\n');
+    saveAs('figure-fonts.csv',new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'}));
+    say('已导出字号调整表，仅包含已测量的面板。请回到源软件调整并复核。');
+  };
   get('Proof').ontoggle=updateProofRows;
   get('FontAnchor').onchange=get('FontTarget').onchange=updateProofRows;
   get('FontHelp').onclick=()=>{
@@ -510,12 +549,42 @@
     get('ImageInfo').textContent=item.photo?item.photo.name+' · '+item.photo.w+' × '+item.photo.h+' px'+
       (dpiHere!=null?' · 约 '+Math.floor(dpiHere)+' DPI':''):'支持 PNG、JPEG、WebP 图片。';
   }
+  function recommendations(){
+    if(!rendered)return;
+    WorkbenchTools.renderSuggestions(state,rendered.frames,textWidth,(pattern,active)=>{
+      edit(()=>{
+        const before=current(),spares=state.slots.slice(rendered.frames.length);
+        state.pattern=pattern;
+        state.slots=active.concat(spares);
+        selected=Math.max(0,state.slots.indexOf(before));
+      },'已应用推荐版式，保留图片顺序、标定和候选区。可撤销。');
+    });
+  }
+  get('Suggest').ontoggle=recommendations;
+  get('Priority').onchange=()=>{recommendations();review.invalidate()};
+  const review=ReviewPanel.mount({
+    saveAs,
+    snapshot(){
+      const slots=rendered.frames.map(f=>f.slot);
+      let choices=[];
+      if(slots.every(s=>s.photo&&s.fit==='contain')){
+        try{choices=WorkbenchTools.rank(state,slots,textWidth).slice(0,3)}
+        catch{/* A problem with the existing layout should still be reviewable. */}
+      }
+      return {choices,proof,pattern:state.pattern};
+    },
+    apply(pattern){
+      edit(()=>{state.pattern=pattern},'已应用建议版式，未更换图片或改写标定。可撤销。');
+    }
+  });
   function render() {
     const s=scene(),n=s.frames.length;
     rendered=s;
     proof=FigureProof.inspect(state,s);
+    review.invalidate();
     preview.render(s,state);
     renderAlignment(s);
+    recommendations();
     for(const b of get('PickTemplates').children)b.setAttribute('aria-pressed',String(b.dataset.pattern===state.pattern));
     const pattern=Mosaic.templates.find(t=>t.pattern===state.pattern);
     get('Current').textContent=(pattern?.name||'自定义布局')+'　·　'+n+' 个面板';
@@ -560,13 +629,13 @@
     showSelection();
     get('Hint').textContent=(s.issues[0]||(s.missing?'还需 '+s.missing+' 张图，可双击空位填入。':'版式已填满。'))+
       (spare?' 候选区 '+spare+' 项不会导出。':'')+(cropped?' '+cropped+' 张使用裁剪，请检查刻度和比例尺。':'');
-    for(const k of ['Png','Copy','Svg','Pptx'])get(k).disabled=disabled;
+    for(const k of ['Png','Copy','Svg','Pptx','Pdf','BookAdd'])get(k).disabled=disabled;
     get('Metrics').classList.remove('problem');
     try{
       const r=MosaicExport.dimensions(state.width,state.height,state.dpi);
       get('Metrics').textContent='PNG 尺寸 '+r.width+' × '+r.height+' px。提高输出 DPI 不会增加原图细节。';
     }catch(e){
-      get('Png').disabled=get('Copy').disabled=true;
+      get('Pdf').disabled=get('Png').disabled=get('Copy').disabled=true;
       get('Metrics').textContent=e.message;get('Metrics').classList.add('problem');
     }
   }
@@ -585,39 +654,22 @@
       return await asData(blob);
     }finally{c.width=c.height=0}
   }
-  async function pptx(s,images){
-    if(typeof PptxGenJS!=='function')err('演示文稿组件加载失败，请使用完整版本。');
-    const deck=new PptxGenJS();
-    deck.author='Origin Figure Composer';deck.title='Figure';deck.company='';
-    deck.defineLayout({name:'FIGURE',width:state.width/25.4,height:state.height/25.4});
-    deck.layout='FIGURE';
-    const slide=deck.addSlide();
-    slide.background={color:s.bg==='transparent'?'FFFFFF':s.bg.slice(1)};
-    for(const [i,f] of s.frames.entries()){
-      const b=f.box;
-      slide.addImage({data:images[i],x:b.x/25.4,y:b.y/25.4,w:b.w/25.4,h:b.h/25.4,
-        altText:'Panel '+f.id,objectName:'Panel '+f.id});
-      const opts={fontFace:'Arial',fontSize:state.pt,color:s.fg.slice(1),margin:0,
-        align:'left',valign:'middle',wrap:false,paraSpaceAfter:0,paraSpaceBefore:0,
-        y:f.y/25.4,h:s.line/25.4};
-      if(f.tag)slide.addText(f.tag,{...opts,bold:true,x:f.x/25.4,w:f.offset/25.4,objectName:'Label '+f.id});
-      if(f.slot.caption)slide.addText(f.slot.caption,{...opts,x:(f.x+f.offset)/25.4,
-        w:(f.w-f.offset)/25.4,objectName:'Caption '+f.id});
-    }
-    return deck.write({outputType:'blob',compression:true});
-  }
   async function output(kind){
     const s=scene();
     if(s.issues.length||s.missing)err('请先填满当前版式并解决排版提示。');
     const images=await rasters.prepare(s.frames,prepare,(done,total)=>{
       if(done===total||done%4===0)say('正在准备图片 '+done+' / '+total+'…');
     });
-    if(kind==='Pptx')return pptx(s,images);
+    if(kind==='Pptx'||kind==='Book'){
+      const page=SlideBook.snapshot(state,s,images);
+      return kind==='Book'?page:SlideBook.pptx([page]);
+    }
     const svg=drawScene(s,images);
     if(kind==='Svg')return new Blob([svg],{type:'image/svg+xml;charset=utf-8'});
+    if(kind==='Pdf')return MosaicExport.pdf(svg,state.width,state.height,state.dpi);
     return MosaicExport.png(svg,state.width,state.height,state.dpi);
   }
-  for(const kind of ['Pptx','Png','Svg','Copy']){
+  for(const kind of ['Pptx','Png','Svg','Pdf','Copy']){
     get(kind).onclick=()=>run('正在本地生成文件…',async()=>{
       if(kind==='Copy'){
         if(!window.ClipboardItem||!navigator.clipboard?.write)err('当前浏览器不支持复制图片，请下载 PNG 后插入。');
@@ -632,5 +684,13 @@
     });
   }
   say('选择模板，导入 PNG、JPEG、WebP，或提取 PPTX、DOCX、XLSX 内的图片。');
+  WorkbenchTools.mount({switchMode,busy:()=>busy,say});
+  SlideBook.mount({capture:()=>output('Book'),run,say,saveAs});
+  get('BookJump').onclick=()=>{
+    const book=get('Book');
+    book.open=true;
+    book.scrollIntoView({block:'center'});
+    book.querySelector('summary').focus({preventScroll:true});
+  };
   switchMode(location.hash==='#collage');
 })();

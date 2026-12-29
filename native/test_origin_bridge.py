@@ -1,6 +1,7 @@
 """Offline tests for the graph-to-collage bridge. No Origin session is started."""
 import base64
 import contextlib
+from importlib.util import find_spec
 import io
 import json
 from pathlib import Path
@@ -14,7 +15,7 @@ import zlib
 import origin_bridge as bridge
 
 
-def png(w=2, h=2, extra=b""):
+def png(w=2, h=2, extra=b"", rows=None):
     def chunk(tag, data):
         return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data))
     header = struct.pack(">2I5B", w, h, 8, 2, 0, 0, 0)
@@ -22,7 +23,19 @@ def png(w=2, h=2, extra=b""):
     image = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header)
     if w * h > 32000000:
         return image
-    return image + extra + chunk(b"IDAT", zlib.compress(bytes((1 + 3 * w) * h))) + chunk(b"IEND", b"")
+    return image + extra + chunk(b"IDAT", zlib.compress(rows or bytes((1 + 3 * w) * h))) + chunk(b"IEND", b"")
+
+
+def sample(w=993, h=662, delta=0, closed=True, reverse=False, snap=int):
+    # Model the four thin lines at 10% and 90% of an opaque page.
+    bg, ink = (b"\xff"*3, b"\0"*3) if not reverse else (b"\0"*3, b"\xff"*3)
+    x, right = snap(.1*w) + delta, snap(.9*w) + delta
+    y, bottom = snap(.1*h), snap(.9*h)
+    blank = b"\0" + bg*w
+    side = b"\0" + bg*x + ink + bg*(right-x-1) + ink + bg*(w-right-1)
+    border = b"\0" + bg*x + ink*(right-x+1) + bg*(w-right-1)
+    rows = blank*y + (border if closed else side) + side*(bottom-y-1) + border + blank*(h-bottom-1)
+    return png(w, h, rows=rows)
 
 
 def layout(**changes):
@@ -38,6 +51,23 @@ class Page:
         self.calls = []
         self.return_path = None
         self.after_save = None
+        self.params = dict(width=1800, height=600, resx=600, resy=300)
+        self.layer = dict(is3D=0, link=0, unit=1, left=10, top=10, width=80, height=80)
+        self.layer.update({"x.label.pt": 8, "y.label.pt": 8})
+        self.layer_count = 1
+
+    def __len__(self):
+        return self.layer_count
+
+    def __getitem__(self, index):
+        if index != 0:
+            raise IndexError(index)
+        class Layer:
+            get_float = self.layer.__getitem__
+        return Layer()
+
+    def get_float(self, k):
+        return self.params[k]
 
     def save_fig(self, path, *, type, replace, width):
         self.calls.append((Path(path), type, replace, width))
@@ -53,6 +83,12 @@ class Origin:
         self.lookups = []
         self.messages = []
         self.selection = ""
+        self.confirm = True
+        self.scopes = []
+
+    def graph_list(self, scope):
+        self.scopes.append(scope)
+        return list(self.pages.values())
 
     def find_graph(self, name):
         self.lookups.append(name)
@@ -61,8 +97,9 @@ class Origin:
     def file_dialog(self, pattern, prompt):
         return self.selection
 
-    def messagebox(self, message):
+    def messagebox(self, message, cancel=False):
         self.messages.append(message)
+        return self.confirm if cancel else None
 
 
 class BridgeTests(unittest.TestCase):
@@ -73,6 +110,7 @@ class BridgeTests(unittest.TestCase):
         self.layout = self.root / "研究 (1) & test.json"
         self.layout.write_text(layout(), encoding="utf-8-sig")
         self.op = Origin()
+        self.op.path = lambda key: str(self.root) if key == "u" else None
 
     def export(self):
         return bridge.export_project(self.op, self.layout)
@@ -86,7 +124,7 @@ class BridgeTests(unittest.TestCase):
         with patch.dict(sys.modules, {"PyOrigin": object(), "originpro": self.op}), \
                 patch("webbrowser.open", return_value=True) as launch, \
                 contextlib.redirect_stdout(io.StringIO()):
-            for name in ("Workbench", "Capture", "Collage"):
+            for name in ("Workbench", "Capture", "Collage", "Quick", "Diagnose", "Calibrate"):
                 cmd = f'run -pyf "%YOriginFigureComposer\\origin_bridge.py" "{name.lower()}";'
                 self.assertIn(f"[{name}]\n{cmd}", commands)
             bridge.main("workbench")
@@ -224,6 +262,108 @@ class BridgeTests(unittest.TestCase):
                 self.layout.write_bytes(b"bad json")
                 bridge.main()
                 self.assertIn("失败", self.op.messages[-1])
+
+    def calibrated(self):
+        with contextlib.redirect_stdout(io.StringIO()):
+            path = bridge.export_project(self.op, self.layout, calibrate=True)
+        return json.loads(path.read_bytes())
+
+    @unittest.skipUnless(find_spec("PIL"), "Pillow required for optional pixel verification")
+    def test_calibrated_frames_preserve_original_and_exclude_unverified(self):
+        self.op.pages["G2"].image = sample()
+        self.op.pages["G1"].image = sample(reverse=True, snap=round)
+        doc = self.calibrated()
+        self.assertEqual(doc["format"], "OFC-collage-2")
+        self.assertEqual(doc["plan"]["axisMode"], "off")
+        for name, slot in zip(("G2", "G1"), doc["plan"]["slots"]):
+            self.assertEqual(slot["axis"], {"x":99.3, "y":66.2, "w":794.4, "h":529.6})
+            self.assertEqual(base64.b64decode(slot["photo"]["src"].split(",")[1]), self.op.pages[name].image)
+        for image in (sample(delta=9), sample(closed=False), sample(h=620), sample(w=996), png(993, 662)):
+            self.op.pages["G1"].image = image
+            slots = self.calibrated()["plan"]["slots"]
+            self.assertIn("axis", slots[0])
+            self.assertNotIn("axis", slots[1])
+        # v1 path bypasses the getter entirely, even when the image would pass.
+        with patch.object(bridge, "_frame", side_effect=AssertionError("called")):
+            self.assertEqual(json.loads(self.export().read_bytes())["format"], "OFC-collage-1")
+
+    def test_calibration_unavailable_falls_back_to_v1(self):
+        self.op.pages["G2"].layer_count = 2
+        page = self.op.pages["G1"]
+        page.image = sample()
+        def fallback():
+            doc = self.calibrated()
+            self.assertEqual(doc["format"], "OFC-collage-1")
+            self.assertNotIn("axisMode", doc["plan"])
+            self.assertNotIn("axis", doc["plan"]["slots"][1])
+        with patch.dict(sys.modules, {"PIL": None}):
+            fallback()
+        for values in ({"unit":2}, {"left":0}, {"width":99}, {"is3D":1}, {"link":1}, {"top":float("nan")}):
+            with patch.dict(page.layer, values), patch.object(bridge, "_verify_frame", side_effect=AssertionError):
+                fallback()
+        page.layer_count = 2
+        fallback()
+        page.layer_count = 1
+        with patch.dict(page.params, {"resy":0}):
+            fallback()
+        page.after_save = lambda: page.layer.update(left=11)
+        fallback()
+
+    def test_quick_confirm_scope_order_output_and_open_failure(self):
+        self.op.pages["G3"] = Page("G3")
+        destination = self.root / "OriginFigureProjects"
+        with patch.dict(sys.modules, {"PyOrigin": object(), "originpro": self.op}), \
+                patch("webbrowser.open", return_value=False) as launch, contextlib.redirect_stdout(io.StringIO()):
+            self.op.confirm = False
+            bridge.main("quick")
+            self.assertFalse(destination.exists())
+            self.assertTrue(all(not p.calls for p in self.op.pages.values()))
+            launch.assert_not_called()
+            self.op.confirm = True
+            workbench = self.root / "OriginFigureComposer" / "Workbench.html"
+            workbench.parent.mkdir()
+            workbench.write_bytes(b"placeholder")
+            bridge.main("quick")
+            launch.assert_called_once_with(workbench.as_uri() + "#collage", new=2)
+            self.assertIn("手动打开", self.op.messages[-1])
+            result = destination / "origin-collage.json"
+            doc = json.loads(result.read_bytes())
+            self.assertEqual(doc["plan"]["pattern"], "AB/C.")
+            self.assertEqual([s["photo"]["name"] for s in doc["plan"]["slots"]],
+                             ["G1.png", "G2.png", "G3.png"])
+            self.assertEqual(self.op.scopes, ["o", "o"])
+            self.assertFalse(self.op.lookups)
+            self.op.selection = str(self.layout)
+            bridge.main("calibrate")
+            self.assertIn("预标定 0", self.op.messages[-1])
+            self.assertTrue((self.root / "origin-collage.json").exists())
+
+    def test_quick_invalid_graph_list_stops_before_prompt(self):
+        for count in (0, 27):
+            with self.assertRaises(ValueError):
+                bridge._quick(Origin(count))
+        self.op.pages["G1"].name = "wrong;name"
+        with self.assertRaises(ValueError):
+            bridge._quick(self.op)
+        self.assertFalse(self.op.messages)
+
+    def test_diagnostics_is_read_only_and_excludes_names(self):
+        self.op.pages["G1"].layer["x.label.pt"] = 11
+        del self.op.pages["G2"].layer["y.label.pt"]
+        self.op.org_ver = lambda: 10.25
+        report = io.StringIO()
+        with patch.dict(sys.modules, {"PyOrigin": object(), "originpro": self.op}), \
+                patch("webbrowser.open") as launch, contextlib.redirect_stdout(report):
+            bridge.main("diagnose")
+            launch.assert_not_called()
+        self.assertIn("Origin 10.25", self.op.messages[-1])
+        self.assertIn("8 到 11 pt", self.op.messages[-1])
+        self.assertIn("1 项字号", self.op.messages[-1])
+        self.assertNotIn("G1", report.getvalue())
+        self.assertNotIn(str(self.root), report.getvalue())
+        self.assertTrue(all(not p.calls for p in self.op.pages.values()))
+        self.assertFalse(self.op.lookups)
+        self.assertEqual([self.layout], list(self.root.iterdir()))
 
 
 if __name__ == "__main__":

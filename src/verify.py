@@ -19,11 +19,15 @@ if __name__ == "__main__":
     args = parser.parse_args()
     run(sys.executable, "-B", "src/work.py", "--check")
     run(sys.executable, "-B", "src/plugin.py")
-    run("node", "--check", "src/axis-editor.js")
+    run(sys.executable, "-B", "src/distribution.py")
+    run(sys.executable, "-B", "src/sdk.py", *(["--browser"] if args.browser or args.all else []))
+    run(sys.executable, "-B", "ai/test_review.py", "-v")
+    for module in ("review-ui", "axis-worker", "kit-ui", "workspace-ui", "axis-editor"):
+        run("node", "--check", f"src/{module}.js")
     run("node", "--check", "src/figure-preview.js")
     run("node", "--check", "src/app.js")
     run("node", "--check", "src/collage.js")
-    for module in ["mosaic", "mosaic-export", "image-header", "office-media",
+    for module in ["review", "slide-book", "figure-kit", "pdf-export", "mosaic", "mosaic-export", "image-header", "office-media",
                    "axis-align", "axis-detect", "axis-demo", "figure-scene", "recipe", "proof", "raster-cache"]:
         run("node", "src/" + module + "-test.js")
     run("node", "src/engine-test.js")
@@ -37,8 +41,13 @@ if __name__ == "__main__":
         run(sys.executable, "-B", "src/axis-export-test.py")
         run(sys.executable, "-B", "src/axis-state-test.py")
         run(sys.executable, "-B", "src/axis-ui-test.py")
+        run(sys.executable, "-B", "ai/test_workbench.py")
+        run(sys.executable, "-B", "src/kit-browser.py", *(["--pdf"] if args.all else []))
+        run(sys.executable, "-B", "src/slide-book-browser.py", *(["--interop"] if args.all else []))
     if args.all:
         run(sys.executable, "-B", "integrations/test_matplotlib_ofc.py")
         run(sys.executable, "-B", "integrations/verify_workbench.py")
         run(sys.executable, "-B", "src/axis-plot-test.py")
         run(sys.executable, "-B", "src/interop.py")
+        run(sys.executable, "-B", "ai/test_ticks.py")
+        run(sys.executable, "-B", "batch/test_batch.py")

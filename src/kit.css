@@ -1,0 +1,54 @@
+#toolMap{--map-ink:#18243a;--map-muted:#54647c;--map-blue:#245bda;--map-line:#dfe5ee;border:0;padding:0;color:var(--map-ink);background:#fff;width:min(1040px,94vw);max-height:92vh;max-height:92dvh;border-radius:16px;box-shadow:0 22px 72px #18243a38;overflow:auto;overscroll-behavior:contain;scroll-padding:106px 0 16px}
+#toolMap::backdrop{background:#18243a80}
+#toolMap svg{display:block;flex:none;width:22px;height:22px;box-shadow:none;background:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#toolMap button{border:1px solid var(--map-line);background:#fff;color:var(--map-ink);padding:6px 11px;min-height:36px;font-size:13px;line-height:1.5;border-radius:7px}
+#toolMap button:hover{color:var(--map-blue);border-color:#9eb9f5;background:#f6f9ff;box-shadow:none}
+#toolMap :focus-visible{outline:3px solid var(--map-blue);outline-offset:3px}
+.map-head{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff;padding:18px 24px;border-bottom:1px solid var(--map-line)}
+.map-head h2{margin:0;font-size:20px;line-height:1.4;letter-spacing:0}
+.map-head p{color:var(--map-muted);font-size:13px;margin:4px 0 0}
+.map-head button{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;flex:none}
+#toolMap .map-head svg{width:16px;height:16px;stroke-width:2}
+.map-body{padding:20px 24px;background:#f3f5f9;overflow-wrap:anywhere}
+.map-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.map-grid>div{display:flex;flex-direction:column;min-width:0;background:#fff;padding:18px;border:1px solid var(--map-line);border-radius:12px}
+.map-grid h3{display:flex;align-items:center;gap:10px;margin:0;font-size:17px;line-height:1.4;color:var(--map-ink)}
+#toolMap .map-grid svg{background:#edf3ff;color:var(--map-blue);padding:7px;border-radius:9px;width:36px;height:36px}
+.map-grid small{margin-left:auto;font-size:12px;letter-spacing:.08em;color:var(--map-muted);font-weight:500}
+.map-grid p{flex:1;font-size:13.5px;line-height:1.7;color:var(--map-muted);margin:11px 0 16px}
+.map-grid>div>div{display:flex;flex-wrap:wrap;gap:8px}
+#toolMap .map-grid button:first-child{color:var(--map-blue);background:#edf3ff;border-color:transparent}
+#toolMap .map-grid button:first-child:hover{background:var(--map-blue);color:#fff}
+#mapScripts{margin-top:14px;padding:0 16px;background:#fff;border:1px solid var(--map-line);border-radius:10px;font-size:13px}
+#mapScripts summary{padding:12px 0;color:var(--map-ink)}
+#mapScripts summary::marker{color:var(--map-blue)}
+#mapScripts summary:hover{color:var(--map-blue)}
+#mapScripts summary span{margin-left:12px;color:var(--map-muted);font-weight:400}
+#mapScripts p{color:var(--map-muted);margin:0 0 12px}
+#mapScripts code{display:block;user-select:all;background:#f3f5f9;color:var(--map-ink);padding:10px 12px;border-radius:6px;margin-bottom:12px;font:13px/1.6 monospace;white-space:pre-wrap}
+.map-body>.note{color:var(--map-muted);margin:12px 0 0;font-size:13px}
+#mcSuggest{margin:0 0 12px;border-bottom:1px solid var(--line);padding-bottom:12px}
+#mcSuggest summary{font-size:14px;color:var(--accent)}
+#mcChoices{display:grid;gap:5px}
+#mcChoices button{display:flex;align-items:center;gap:9px;text-align:left;padding:6px;font-size:12px;line-height:1.6}
+#mcChoices button>span{min-width:0}
+#mcChoices button[aria-pressed=true]{border-color:var(--accent);background:#eaf8f3}
+#mcChoices svg{width:46px;flex:none;box-shadow:none;fill:#70a7a2;background:none}
+#mcChoices button[aria-pressed=true] svg{fill:var(--accent)}
+#mcChoices small{display:block;color:#557075;font-weight:400}
+#mcProofRows td input{max-width:70px;margin:0;padding:4px}
+#mcProofRows td strong{font-size:12px;font-weight:600;color:var(--accent)}
+@media(max-width:980px){.map-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:680px){
+  #toolMap{border-radius:12px;scroll-padding-top:78px}
+  #toolMap button{min-height:42px}
+  .map-head{padding:12px 15px}
+  .map-head h2{font-size:18px}
+  .map-head p{display:none}
+  .map-body{padding:12px}
+  .map-grid{grid-template-columns:minmax(0,1fr);gap:10px}
+  .map-grid>div{padding:14px}
+  .map-grid p{font-size:14px;margin:8px 0 12px}
+  #mapScripts summary span{display:block;margin:3px 0 0 16px}
+}
+@media(max-height:380px){.map-head{position:static}#toolMap{scroll-padding-top:12px}}

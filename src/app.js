@@ -21,7 +21,7 @@ function edit(fn){
 function rewind(a,b){if(a.length){keep(b);({o,index}=a.pop());message();sync()}}
 $('undo').onclick=()=>rewind(undo,redo);$('redo').onclick=()=>rewind(redo,undo);
 document.addEventListener('keydown',e=>{
- if(document.body.classList.contains('isCollage'))return;
+ if(document.body.classList.contains('isCollage')||document.querySelector('dialog[open]'))return;
  if(e.isComposing||e.altKey||e.target.closest('input:not([type=checkbox]),textarea,select,[contenteditable]'))return;
  if(!e.ctrlKey&&!e.metaKey)return;
  const key=e.key.toLowerCase();
@@ -154,18 +154,19 @@ function select(i){
  syncOutButton();
  $('prev').disabled=!i;$('next').disabled=i===o.panels.length-1;
  for(const j of [was,i]){
-  const active=j===i, color=!result.ok?'#ac4529':active?'#08786b':'#214356';
+  const active=j===i, palette=previewPalette(result.ok,active);
   $('tbl').rows[j].classList.toggle('sel',active);
   $('tbl').rows[j].querySelector('button').setAttribute('aria-pressed',String(active));
   const el=$('svg').querySelector('[data-i="'+j+'"]');
   if(!el)continue;
   el.setAttribute('aria-pressed',String(active));
-  el.querySelector('text').setAttribute('fill',color);
-  for(const item of el.querySelectorAll('[stroke]'))item.setAttribute('stroke',color);
+  el.setAttribute('color',palette.ink);
   const rect=el.querySelector('rect[stroke]');
-  rect.setAttribute('stroke-width',Math.min(result.w,result.h)*(active?.016:.009));
+  rect.setAttribute('stroke',palette.border);
+  rect.setAttribute('stroke-width',palette.weight);
+  rect.setAttribute('fill',palette.paper);
   const space=el.querySelector('rect[opacity]');
-  if(space){space.setAttribute('opacity',active?.16:.058);space.setAttribute('fill',color)}
+  if(space)space.setAttribute('opacity',palette.opacity);
  }
 }
 function move(d){if(!o.panels[index+d])return;edit(()=>{[o.panels[index],o.panels[index+d]]=[o.panels[index+d],o.panels[index]];index+=d})}
@@ -201,7 +202,7 @@ function prepareExport(){
  }
  for(const key of Object.keys(fontDefaults))$(key).value=o.fonts[key];
  $('command').textContent=grid?'ofc_merge_fonts '+[o.fonts.tickPt,o.fonts.titlePt,o.fonts.legendPt].join(' ')+';':'请先解决原生验证区的提示。';
- $('help').textContent=msg||'参数符合初步要求。请核对顺序与短名，实际是否支持由原生脚本检查。';
+ $('help').textContent=msg||'请核对图窗顺序和短名，再在副本中验证。';
  $('source').disabled=$('native').disabled=!grid;$('csv').disabled=!r.ok;
 }
 $('uniform').onclick=()=>{
@@ -210,25 +211,56 @@ $('uniform').onclick=()=>{
  const test=planGrid(trial);if(trial.gapX>1000||trial.gapY>1000){message('所需间距超出限制。');return}if(!test.ok){message('等间距方案不可行。'+test.errors.join(' '));return}
  edit(()=>o=trial);message('已取各方向最大间距并重新计算。请核对所有框。可撤销。')
 };
-// The nine simulated signals repeat. Keep only curves for the latest frame size.
+// Schematic functions only. Keep curves associated with the short name when
+// panels move. None of this preview data is passed to the layout or exports.
+function previewPalette(ok,active){
+ const ink=!ok?'#c03935':active?'#245bda':'#2d5085';
+ return {ink,border:active||!ok?ink:'#859bb7',paper:!active?'white':ok?'#f8fbff':'#fff9f8',
+  weight:active?1.8:1,opacity:active?.13:ok?.055:.08};
+}
+const bell=(t,c,w)=>Math.exp(-(((t-c)/w)**2));
+const simulated=[
+ t=>.85-.54*bell(t,.39,.115)-.20*bell(t,.71,.085),
+ t=>.86-.55*(1-Math.exp(-3.7*t)),
+ t=>.59-.32*Math.exp(-1.65*t)*Math.sin(5.6*Math.PI*t),
+ t=>.86-.58*Math.exp(-3.6*t),
+ t=>.84-.49/(1+Math.exp(-12*(t-.49))),
+ t=>.84-.14*bell(t,.23,.075)-.44*bell(t,.57,.165)-.22*bell(t,.76,.085)
+];
 const previewCurves=new Map();
 let curveFrame='';
-function curve(peak,w,h){
+function curve(id,w,h){
  const key=w+','+h;
  if(key!==curveFrame){previewCurves.clear();curveFrame=key}
- if(!previewCurves.has(peak)){
+ const suffix=id.match(/\d+$/);
+ const seed=suffix?Number(suffix[0])-1:Array.from(id).reduce((a,c)=>a+c.charCodeAt(0),0);
+ const type=(seed+simulated.length)%simulated.length;
+ if(!previewCurves.has(type)){
   const pts=[];
-  for(let k=0;k<=65;k++){let t=k/65,z=.81-.5*Math.exp(-Math.pow((t-peak)*8,2))-.18*Math.exp(-Math.pow((t-.78)*13,2))+.025*Math.sin(19*t);pts.push(fmt(t*w)+','+fmt(z*h))}
-  previewCurves.set(peak,pts.join(' '));
+  for(let k=0;k<=112;k++){
+   const t=k/112;
+   pts.push(fmt(t*w)+','+fmt(simulated[type](t)*h));
+  }
+  previewCurves.set(type,pts.join(' '));
  }
- return previewCurves.get(peak);
+ return previewCurves.get(type);
+}
+function previewAxes(w,h,compact){
+ const grid=[],ticks=[],s=Math.min(w,h)*.026,n=compact?2:4;
+ for(let k=1;k<n;k++){
+  const x=fmt(w*k/n),y=fmt(h*k/n);
+  grid.push('M'+x+' 0V'+h+'M0 '+y+'H'+w);
+  ticks.push('M'+x+' '+h+'v-'+s+'M0 '+y+'h'+s);
+ }
+ return '<path d="'+grid.join('')+'" stroke="#e2eaf5" stroke-width=".8" vector-effect="non-scaling-stroke"/>'+
+        '<path d="'+ticks.join('')+'" stroke="#8298b3" stroke-width="1" vector-effect="non-scaling-stroke"/>';
 }
 function draw(){
  const r=result,v=$('svg'),frames=r.frames;
  v.setAttribute('viewBox','0 0 '+o.width+' '+o.height);
  $('title').textContent=o.rows+' × '+o.cols+'　布局预览 · '+o.width+' × '+o.height+' mm';
  $('stats').textContent=frames.length?'轴框 '+fmt(r.w)+' × '+fmt(r.h)+' mm　列间距 '+(r.gapsX.map(fmt).join(' / ')||'—')+'　行间距 '+(r.gapsY.map(fmt).join(' / ')||'—'):'无可用布局';
- $('msg').className=r.ok?'':'err';$('msg').textContent=r.ok?'几何检查通过。已按输入的外伸量核对 '+frames.length+' 个面板。真实文字与数据引用待复核。':r.errors.join('\n');
+ $('msg').className=r.ok?'':'err';$('msg').textContent=r.ok?'已核对 '+frames.length+' 个面板的几何尺寸。请在 Origin 复核文字和数据引用。':r.errors.join('\n');
  const prev=undo.length?planGrid(undo.at(-1).o):null;
  $('diff').textContent=prev?.ok&&r.ok?'与上次设置相比，轴框宽度变化 '+fmt(r.w-prev.w)+' mm，高度变化 '+fmt(r.h-prev.h)+' mm。':'坐标原点为页面左上角。表格显示毫米，CSV 保留计算精度。';
  const html=[],table=[];
@@ -237,13 +269,17 @@ function draw(){
   const cells=f?[f.x,f.y,f.w,f.h].map(n=>'<td>'+fmt(n)+'</td>').join(''):'<td colspan="4">暂无可用坐标</td>';
   table.push('<tr class="'+(i===index?'sel':'')+'"><td><button data-i="'+i+'" aria-pressed="'+(i===index)+'">('+label(i)+') '+id+'</button></td>'+cells+'</tr>');
  }
+ const page=Math.max(o.width,o.height),compact=Math.min(r.w,r.h)<page*.092;
+ const axes=frames.length?previewAxes(r.w,r.h,compact):'';
  frames.forEach(({x,y,w,h,id},i)=>{
-  const p=o.panels[i],s=Math.min(w,h),fs=Math.min(s*.115,w/(id.length+3)*1.45),color=!r.ok?'#ac4529':i===index?'#08786b':'#214356';
-  html.push('<g tabindex="0" role="button" aria-pressed="'+(i===index)+'" aria-label="选择 '+id+'" data-i="'+i+'" transform="translate('+x+' '+y+')"><title>'+id+'</title>');
-  if($('bounds').checked)html.push('<rect x="'+(-p.left)+'" y="'+(-p.top)+'" width="'+(w+p.left+p.right)+'" height="'+(h+p.top+p.bottom)+'" fill="'+color+'" opacity="'+(i===index?.16:.058)+'"/>');
-  html.push('<rect width="'+w+'" height="'+h+'" fill="white" stroke="'+color+'" stroke-width="'+s*(i===index?.016:.009)+'"/><text x="'+w*.05+'" y="'+fs*1.45+'" font-size="'+fs+'" font-weight="600" fill="'+color+'">('+label(i)+') '+id+'</text>');
-  const peak=(id.split('').reduce((a,c)=>a+c.charCodeAt(0),0)%9)*.04+.26;
-  html.push('<polyline points="'+curve(peak,w,h)+'" stroke="'+color+'" stroke-width="'+s*.014+'" fill="none"/></g>');
+  const p=o.panels[i],palette=previewPalette(r.ok,i===index),tag='('+label(i)+')';
+  const name=compact?tag:tag+' '+id;
+  const fs=Math.min(page*.022,h*(compact?.14:.105),w*(compact?.16:.078),w*.88/name.length);
+  html.push('<g tabindex="0" role="button" aria-pressed="'+(i===index)+'" aria-label="选择 '+id+'" data-i="'+i+'" color="'+palette.ink+'" transform="translate('+x+' '+y+')"><title>'+id+' · 示意曲线</title>');
+  if($('bounds').checked)html.push('<rect x="'+(-p.left)+'" y="'+(-p.top)+'" width="'+(w+p.left+p.right)+'" height="'+(h+p.top+p.bottom)+'" fill="currentColor" opacity="'+palette.opacity+'"/>');
+  html.push('<rect width="'+w+'" height="'+h+'" fill="'+palette.paper+'" stroke="'+palette.border+'" stroke-width="'+palette.weight+'" vector-effect="non-scaling-stroke"/>',axes);
+  html.push('<text x="'+w*.055+'" y="'+fs*1.48+'" font-size="'+fs+'" font-weight="600" fill="currentColor" stroke="white" stroke-width="'+fs*.2+'" paint-order="stroke">'+name+'</text>');
+  html.push('<polyline points="'+curve(id,w,h)+'" stroke="currentColor" stroke-width="'+(compact?1.3:1.9)+'" stroke-linejoin="round" fill="none" vector-effect="non-scaling-stroke"/></g>');
  });
  v.innerHTML=html.join('');
  $('tbl').innerHTML=table.join('')||'<tr><td colspan="5">请调整页面或锁定值</td></tr>';

@@ -90,7 +90,8 @@ def legacy(page, original):
     assert save(page) == old
     unexpected_axis = deepcopy(old)
     unexpected_axis['plan']['slots'][0]['axis'] = original['plan']['slots'][0]['axis']
-    for bad in (dict(original, format='OFC-collage-1'), unexpected_axis):
+    no_markers = dict(old, format='OFC-collage-2', plan=dict(old['plan'], axisMode='width'))
+    for bad in (dict(original, format='OFC-collage-1'), unexpected_axis, no_markers):
         load(page, bad)
         expect(page.locator('#mcStatus.problem')).to_be_visible()
         assert save(page) == old

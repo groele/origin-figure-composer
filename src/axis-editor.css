@@ -32,7 +32,7 @@
 #axHandles circle{cursor:move}
 #axCanvas.ax-pan,#axCanvas.ax-pan circle{cursor:grab}
 #axList button{font-size:13px;padding:4px 8px}
-#axList button[data-marked=true]::after{content:' ✓';color:#177568}
+#axList button[data-marked=true]::after{content:' ✓';color:var(--accent)}
 #axMessage{margin-top:8px;color:#355f65;font-size:13px}
 .ax-foot{padding:12px 20px;background:#f5f9f8;border-top:1px solid var(--line)}
 .ax-foot label{margin-right:auto;display:flex;align-items:center;gap:7px}

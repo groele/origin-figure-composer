@@ -1,0 +1,33 @@
+科研组图助手   |   离线工具包
+
+先解压完整文件夹，再用新版 Chrome 或 Edge 打开 OriginFigureComposer/Workbench.html。
+顶部「功能地图」可跳到各个工具。单独使用工作台不需要 Python、Origin 或 Office。
+
+1   体验四图对齐
+    点击「体验四图对齐」，比较原始排版、轴框等宽、参考字等高。
+    选择「查看源图字号调整建议」，可输入原字号并下载换算表。
+    计算基于相同字体、同一字符的实测墨迹高度，需在源软件手动修改字号后复测。
+
+2   处理自己的实验图
+    在「图片拼图与 PPT」加入图片，或从 Office 文档提取图片。
+    选择完整显示，再标定图内坐标轴。自动定位结果请逐图核对。
+    选择推荐版式或自定义布局，检查 DPI、刻度、图例和差值后导出。
+    点预览区右上角的扩展图标进入专注预览，按 Esc 恢复侧栏。
+
+3   做多页汇报
+    选择统一页面尺寸。排好一页后点「多页组稿 → 加入当前页」。
+    如包内有 Examples，可用「打开拼图」加载 example.json，
+    用「多页组稿 → 导入组稿」加载 book.json。函数图仅供演示。
+    slides.pptx 第一页为原始排版，第二页为按轴框对齐的结果。
+
+4   使用扩展
+    Origin 工具栏试验请阅读 OriginFigureComposer/INSTALL.md。
+    需要 Windows Origin，在工程副本中试用。此包不含 OPX。
+    批处理见 batch/README.md，Matplotlib 见 integrations/README.md。
+    JavaScript 接口见 sdk/README.md，完整功能地图见 FEATURES.md。
+
+5   可选 AI
+    「智能审阅」在本地直接给出提示。使用外部模型须主动运行脚本并配置服务。
+    评审只交换排版测量摘要，见 ai/README.md。离线刻度识别见 ai/TICKS.md。
+
+离开前请分别保存 Origin 方案、图片拼图和多页组稿。切勿将包含全部原图的拼图工程当作空白模板分享。

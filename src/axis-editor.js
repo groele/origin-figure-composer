@@ -174,7 +174,7 @@ const AxisEditor = (() => {
   canvas.onlostpointercapture=()=>{
     if(drag&&session){drag=null;paint(current().axis);el('Measure').removeAttribute('d')}
   };
-  async function locate(photo){
+  async function locate(photo,scanner){
     const img=new Image();img.src=photo.url;await img.decode();
     const c=document.createElement('canvas');
     const k=Math.min(1,1200/Math.max(photo.w,photo.h));
@@ -182,7 +182,7 @@ const AxisEditor = (() => {
     try{
       const ctx=c.getContext('2d');
       ctx.drawImage(img,0,0,c.width,c.height);
-      const a=FigureAxisDetect.find(ctx.getImageData(0,0,c.width,c.height));
+      const a=await scanner.scan(ctx,c.width,c.height);
       if(!a)return null;
       const sx=photo.w/c.width,sy=photo.h/c.height;
       // The detector reports pixel centres; SVG uses pixel-edge coordinates.
@@ -196,11 +196,12 @@ const AxisEditor = (() => {
     const active=session;
     const items=all?session.items.filter(s=>!s.axis):[current()];
     busy=true;el('Main').inert=true;update();
+    const scanner=active.scanner=AxisScan.start();
     let count=0;
     try{
       for(const [i,item] of items.entries()){
         message('正在本地分析 '+(i+1)+' / '+items.length+' …');
-        const a=await locate(item.photo);
+        const a=await locate(item.photo,scanner);
         if(session!==active||!dialog.open)return;
         if(a){
           if(item.axis?.textPx)a.textPx=item.axis.textPx;
@@ -212,12 +213,15 @@ const AxisEditor = (() => {
     }catch{
       if(session===active)message('图像分析未完成，请手动标定。');
     }finally{
+      scanner.stop();
+      delete active.scanner;
       if(session===active){busy=false;el('Main').inert=false;setTool(false);display()}
     }
   }
   el('All').onclick=()=>suggest(true);
   el('Find').onclick=()=>suggest(false);
   function close(){
+    session?.scanner?.stop();
     session=null;drag=null;busy=false;el('Main').inert=false;
     el('Image').removeAttribute('href');
     dialog.close();

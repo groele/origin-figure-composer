@@ -1,0 +1,72 @@
+:root{
+  --ink:#18243a;--muted:#54647c;--accent:#245bda;--accent-strong:#1949b8;
+  --tint:#eef4ff;--surface:#f3f5f9;--line:#dfe5ee;--field:#cfd8e5;
+  --red:#b0402b;--panel-shadow:0 2px 4px #1b335008;
+  --paper-shadow:0 2px 3px #2339560a,0 6px 20px #21355212;
+  --canvas:radial-gradient(#cbd4e2 .72px,transparent .92px) 0 0/16px 16px,#edf1f7;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{
+  background:var(--surface);margin:0;color:var(--ink);
+  font:14px/1.55 "Segoe UI",Arial,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+  font-variant-numeric:tabular-nums;
+}
+button,select,input{
+  min-width:0;padding:6px 10px;border:1px solid var(--field);background:white;
+  border-radius:7px;color:inherit;font:inherit;font-size:13px;
+}
+button{cursor:pointer;font-weight:500;min-height:34px;line-height:1.5}
+button:hover:not(:disabled){border-color:#99b5ef;color:var(--accent-strong);background:#f6f9ff}
+button:disabled{opacity:.52;cursor:not-allowed}
+button.go{background:var(--accent);color:white;border-color:transparent;font-weight:600}
+button.go:not(:disabled):hover{background:var(--accent-strong);color:white}
+input:not([type=range],[type=checkbox]):focus,textarea:focus,select:focus{
+  border-color:var(--accent);box-shadow:0 0 0 3px #245bda1c;outline:none;
+}
+select{cursor:pointer}
+button:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input,button,select,textarea{transition:background-color .14s,border-color .14s,box-shadow .14s}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.ui-icon{width:17px;height:17px;flex:none;display:inline;vertical-align:middle;margin:-2px 6px 0 0}
+header,.brand,.file-actions,#modeBar{display:flex;align-items:center}
+header{
+  background:white;gap:16px;min-height:68px;padding:12px max(2vw,calc((100vw - 1632px)/2));
+  border-bottom:1px solid var(--line);flex-wrap:wrap;
+}
+.brand{margin-right:14px;white-space:nowrap}
+.brand .emblem{width:33px;height:33px;margin:0 10px 0 0}
+.brand b{font-size:18px;letter-spacing:.35px}
+.brand small{margin-left:9px;color:#526783;font:600 11px/1.7 "Segoe UI",Arial,sans-serif;letter-spacing:.3px}
+#modeBar{gap:3px;border-radius:9px;background:#eef2f7;padding:3px}
+#modeBar button{background:none;border:1px solid transparent;color:#52617a;font-size:14px;min-height:32px;padding:5px 14px}
+#modeBar button[aria-pressed=true]{color:var(--accent);border-color:#e1e7f0;box-shadow:0 1px 3px #22375214;background:#fff;font-weight:600}
+.file-actions{margin-left:auto;gap:8px}
+.file-actions button:is([id$="ndo"],[id$="edo"]){width:34px;padding:0;border-color:transparent}
+.file-actions :is([id$="ndo"],[id$="edo"]) svg{margin:0}
+.file-actions button:nth-of-type(3){margin-left:6px}
+body:not(.isCollage) .collage-files,body.isCollage .origin-files,body.isCollage>main,body.isCollage>#alert{display:none}
+@media(max-width:1080px){
+ .brand small,.file-actions span{display:none}
+ header{gap:8px}
+ .brand{margin-right:4px}
+ #modeBar button{padding-inline:10px}
+ .file-actions{gap:4px}
+}
+@media(max-width:925px){
+ header{padding:10px 14px}
+ #modeBar{order:3;width:100%}
+ #modeBar button{flex:1}
+}
+@media(max-width:600px){
+ header{gap:9px;padding:10px 12px}
+ .brand .emblem{width:27px;height:27px;margin-right:7px}
+ .brand b{font-size:16px}
+ .brand{margin-right:auto}
+ .file-actions{order:4;width:100%;gap:6px}
+ .file-actions button{flex:1}
+ .file-actions button:nth-of-type(3){margin:0}
+ .file-actions span{display:inline}
+ .file-actions button:is([id$="ndo"],[id$="edo"]){flex:0 0 36px}
+ #modeBar button{padding-inline:3px;font-size:13px;min-height:36px}
+}

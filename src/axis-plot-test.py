@@ -127,7 +127,20 @@ def main():
         errors = []
         page.on('pageerror', lambda error: errors.append(str(error)))
         page.set_content((TOOLS['ROOT'] / 'Workbench.html').read_text(encoding='utf-8'))
+        # Count responses to prove the background path was used. The same
+        # fixture must remain correct if the host has disabled Blob workers.
+        page.evaluate('''() => {
+          window.replies=0;
+          window.Worker=class extends Worker{
+            constructor(...args){ super(...args); this.addEventListener('message',()=>window.replies++); }
+          };
+        }''')
         exercise(page, fixtures)
+        assert page.evaluate('window.replies') == 12
+        page.click('#mcNew')
+        page.evaluate('window.Worker=undefined')
+        exercise(page, fixtures)
+        print('Background worker and no-worker fallback passed.')
         assert not errors, errors
         browser.close()
 

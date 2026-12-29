@@ -1,0 +1,19 @@
+<details id="mcBook">
+  <summary>多页组稿 <span id="mcBookCount"></span></summary>
+  <p class="note">先排好一张图，加入本页，再新建或打开下一张拼图。各页尺寸须相同。已加入的页面独立保存，不随工作台修改。</p>
+  <div class="mc-export">
+    <button id="mcBookAdd" class="go">加入当前页</button>
+    <button id="mcBookLoad">导入组稿</button>
+    <input type="file" accept=".json" hidden id="mcBookFile">
+    <button id="mcBookSave">保存组稿</button>
+    <button id="mcBookPptx" class="go">导出多页 PPTX</button>
+  </div>
+  <p id="mcBookMessage" role="status" class="note"></p>
+  <ol id="mcBookList" aria-label="幻灯片顺序"></ol>
+  <div id="mcBookPreview" hidden></div>
+  <div class="mc-export">
+    <button id="mcBookClear">清空组稿</button>
+    <button id="mcBookUndo">撤销组稿操作</button>
+  </div>
+  <p class="note">组稿文件含可见图片、文字和自定义页名。导入时追加到队尾。页名仅供排序，PPTX 中保留图片和可编辑的编号、标题。请另存拼图以便重新裁剪。</p>
+</details>
