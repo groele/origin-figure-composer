@@ -1,5 +1,33 @@
 # Changelog
 
+## v0.4.0 - 2026-12-29
+
+### Highlights
+
+Build a multi-panel figure from real images and export one PowerPoint slide with separate pictures, panel labels and editable captions. Open Workbench.html offline and select **图片拼图与 PPT**. The Origin layout planner remains available in the other tab.
+
+### Added
+
+- Choose from 20 picture layouts or describe rectangular spans and empty cells with a letter grid. Arrange up to 26 images, preserve aspect ratios, adjust crop positions and retain unused pictures in a separate tray.
+- Import static PNG, JPEG and WebP files or extract embedded raster images from PPTX, DOCX and XLSX packages. Include a local copy of PptxGenJS 4.0.1 and its bundled dependencies with notices.
+- Export a PPTX at the document size, including 16:9 and 4:3 presets, a self-contained SVG or a PNG with density metadata. Copy a PNG when the browser grants clipboard access.
+- Add offline tests for malformed input, image dimensions, output geometry, editable text and crop privacy. Add optional round trips with LibreOffice and Inkscape.
+
+### Changed
+
+- Offer 16 quick grids, seven paper sizes, orientation controls and one-step application of panel overhangs in the Origin planner.
+- Limit the workbench to local resources. Check media sizes before decoding. Re-encode only the visible part of each placed picture for shared exports.
+
+### Fixed
+
+- Keep ordered graph names and panel overhangs together when changing the row and column counts through a quick grid. A single undo restores a reduced grid.
+
+### Compatibility and limitations
+
+Existing Origin layout files and the version 1 native grid format remain compatible. The separate OFC-collage-1 project file includes original images, filenames and unused pictures. Keep it private. Office extraction follows internal media names and may include hidden images. It does not reconstruct document layouts, charts, formulas or original text. Embedded raster labels remain pixels.
+
+The offline Chromium suite and optional LibreOffice and Inkscape checks passed using generated documents. Windows Origin, Microsoft Office and WPS desktop validation remains outstanding. The experimental Origin C source still requires a test project and a local build. No OPX installer is included.
+
 ## v0.3.0 - 2026-12-29
 
 ### Highlights
