@@ -71,4 +71,4 @@ python batch/ofc_batch.py first.json second.json -o results --resume
 
 ## 复测
 
-执行 `python -B batch/test_batch.py`。除运行依赖外需 Pillow 和 PyMuPDF。测试使用临时数据，主动触发无效工程、模板不匹配、缺少测量、分辨率不足及中断，命令行会出现预期的失败提示。最后核对退出码与验证结论。
+在源码仓库根目录执行 `python -B batch/test_batch.py`。除运行依赖外需 Pillow 和 PyMuPDF。测试使用临时数据，主动触发无效工程、模板不匹配、缺少测量、分辨率不足及中断，命令行会出现预期的失败提示。最后核对退出码与验证结论。

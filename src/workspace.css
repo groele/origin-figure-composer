@@ -101,3 +101,16 @@ summary::marker{color:#6c829f}
 #mcReviewJump{min-height:29px;padding:4px 8px;font-size:12px}
 #mcReviewStatus.problem{color:var(--red)}
 @media(max-width:530px){.mc-top #mcCount{order:3;flex-basis:100%}.mc-top #mcReviewJump{margin-left:auto}}
+#mcLink{background:#fff;border:1px solid var(--line);border-radius:9px;margin:0 0 12px;padding:0 14px;font-size:13px}
+#mcLink summary{color:var(--accent-strong);padding:9px 0}
+#mcLink summary span{margin-left:12px;color:var(--muted);font-weight:400}
+#mcLink .link-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#mcLink section{display:flex;flex-direction:column;align-items:start;border-radius:7px;background:#f5f8fd;padding:14px}
+#mcLink h3{font-size:14px;color:var(--ink);margin:0}
+#mcLink p{margin:6px 0 12px;color:var(--muted);line-height:1.6;overflow-wrap:anywhere}
+#mcLink .note{margin:10px 0}
+#mcLink button{margin-top:auto}
+@media(max-width:730px){
+ #mcLink .link-steps{grid-template-columns:1fr}
+ #mcLink summary span{display:block;margin:3px 0 0 16px}
+}

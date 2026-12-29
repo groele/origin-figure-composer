@@ -14,6 +14,8 @@ MANIFEST = "SHA256SUMS.txt"
 TOOLBAR = ("Workbench.html", "OFCBridge.ogs", "origin_bridge.py", "INSTALL.md", "NOTICES.txt", MANIFEST)
 ASSETS = (
     "ai/README.md", "ai/ofc_review.py", "ai/TICKS.md", "ai/measure_ticks.py",
+    "LINK.md", "powerpoint/FigureLink.bas", "powerpoint/Build-FigureLink.ps1", "powerpoint/customUI.xml",
+    "integrations/refresh_collage.py", "integrations/REFRESH.md",
     "START-HERE.txt", "FEATURES.md", "SLIDES.md",
     "batch/ofc_batch.py", "batch/README.md",
     "integrations/README.md", "integrations/matplotlib_ofc.py", "integrations/example_matplotlib.py",
@@ -44,6 +46,8 @@ def build(examples=None) -> bytes:
         files = {name: toolbar.read(name) for name in names}
     files.update((name, _read(ROOT, name)) for name in ASSETS)
     files["START-HERE.txt"] = files["START-HERE.txt"].decode("utf-8-sig").encode("utf-8-sig")
+    module = "powerpoint/FigureLink.bas"
+    files[module] = files[module].decode("ascii").replace("\r\n","\n").replace("\n","\r\n").encode("ascii")
     files["sdk/figure-kit.js"] = sdk.build()
     if examples is not None:
         folder = Path(examples)

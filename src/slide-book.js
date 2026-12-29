@@ -32,7 +32,7 @@ const SlideBook = (() => {
     check(typeof PptxGenJS === 'function', '演示文稿组件加载失败，请使用完整版本。');
     check(pages.length, '请先加入一页。');
     const deck = new PptxGenJS();
-    deck.author = 'Origin Figure Composer';
+    deck.author = 'FigureLink';
     deck.title = 'Figure';
     deck.company = '';
     deck.defineLayout({name:'FIGURE', width:pages[0].width/25.4, height:pages[0].height/25.4});

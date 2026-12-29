@@ -22,6 +22,8 @@ if __name__ == "__main__":
     run(sys.executable, "-B", "src/distribution.py")
     run(sys.executable, "-B", "src/sdk.py", *(["--browser"] if args.browser or args.all else []))
     run(sys.executable, "-B", "ai/test_review.py", "-v")
+    run(sys.executable, "-B", "integrations/test_refresh_collage.py")
+    run(sys.executable, "-B", "powerpoint/test_ribbon.py")
     for module in ("review-ui", "axis-worker", "kit-ui", "workspace-ui", "axis-editor"):
         run("node", "--check", f"src/{module}.js")
     run("node", "--check", "src/figure-preview.js")

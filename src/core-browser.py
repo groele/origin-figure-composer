@@ -1,4 +1,5 @@
 """Offline browser integration for recipes, print checks and the Origin bridge."""
+from copy import deepcopy
 import json
 import math
 import os
@@ -218,6 +219,74 @@ def origin_roundtrip(page):
         ready(page)
         page.select_option('#mcLabels', 'lower')
         TOOLS['check_slides'](download(page, 'mcPptx'), (plan['width'], plan['height']))
+
+        # Keep publication order, captions, vacant panels and candidate material
+        # across a new capture with a completely different window order.
+        page.click('#mapLaunch')
+        page.click('[data-jump="mcLink"]')
+        expect(page.locator('#mcLink')).to_have_attribute('open','')
+        previous = deepcopy(plan)
+        previous['pattern'] = 'AB/CD'
+        previous['axisMode'] = 'width'
+        slots = previous['slots']
+        slots[0]['axis'] = dict(x=1,y=2,w=34,h=36,textPx=7)
+        slots[1]['caption'] = '保持原图注'
+        slots.insert(1, dict(photo=None, x=50, y=50, fit='contain', caption=''))
+        slots.append(deepcopy(slots[0]))
+        slots[4]['caption'] = '私有候选'
+        old = {'format':'OFC-collage-2', 'plan':previous}
+        source = deepcopy(plan)
+        source['slots'].reverse()
+        source['slots'][2]['photo']['src'] = source['slots'][1]['photo']['src']
+        source['axisMode'] = 'off'
+        source['slots'][1]['axis'] = dict(x=3,y=5,w=28,h=29)
+        new = {'format':'OFC-collage-2', 'plan':source}
+
+        def load(data, field='Refresh'):
+            page.set_input_files('#mc'+field+'File', payload('revision.json', 'application/json',
+                                                            json.dumps(data).encode()))
+            expect(page.locator('#collage')).not_to_have_attribute('aria-busy','true')
+        def saved():
+            return json.loads(download(page, 'mcSave'))
+
+        load(old, 'Load')
+        assert saved() == old
+        for i in range(5):
+            invalid = deepcopy(new)
+            fresh = invalid['plan']['slots']
+            if i == 0:
+                fresh[2]['photo']['name'] = fresh[2]['photo']['name'].swapcase().split('.')[0] + '.png'
+            elif i == 1:
+                fresh[2]['photo']['name'] = fresh[0]['photo']['name']
+            elif i == 2:
+                fresh[2]['fit'] = 'cover'
+            elif i == 3:
+                fresh.append(deepcopy(fresh[0]))
+            else:
+                fresh[2]['photo'] = None
+            load(invalid)
+            expect(page.locator('#mcStatus.problem')).to_be_visible()
+            assert saved() == old
+        load(new)
+        expect(page.locator('#mcStatus')).to_contain_text('已按图名更新 3 张图')
+        changed = saved()
+        result = changed['plan']['slots']
+        assert result[0]['photo'] == source['slots'][2]['photo'] and 'axis' not in result[0]
+        assert result[1] == slots[1] and result[4] == slots[4]
+        assert result[2]['caption'] == slots[2]['caption'] and result[2]['axis'] == source['slots'][1]['axis']
+        assert changed['plan']['pattern'] == 'AB/CD' and changed['plan']['axisMode'] == 'off'
+        page.click('#mcUndo')
+        assert saved() == old
+        page.click('#mcRedo')
+        assert saved() == changed
+        # Compare the browser and Python refresh paths against the same capture.
+        original, update, final = (Path(folder) / name for name in ('old.json','new.json','merged.json'))
+        original.write_text(json.dumps(old), encoding='utf8')
+        update.write_text(json.dumps(new), encoding='utf8')
+        runpy.run_path(str(ROOT/'integrations/refresh_collage.py'))['refresh'](original, update, final)
+        assert json.loads(final.read_bytes()) == changed
+        page.click('#mcToPpt')
+        expect(page.locator('#mcExports')).to_be_focused()
 
 
 def main():

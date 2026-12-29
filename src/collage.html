@@ -10,6 +10,28 @@
   <button id="mcBookJump">多页组稿</button>
   <button id="mcExportJump" class="go">导出组图</button>
 </div>
+<details id="mcLink">
+  <summary>双端协同 <span>OriginPro　→　图联　→　PowerPoint</span></summary>
+  <div class="link-steps">
+    <section>
+      <h3>01　从 OriginPro 取图</h3>
+      <p>用 Capture 或 Quick 生成 origin-collage.json。首次组图，打开这份文件。</p>
+      <button id="mcOpenOrigin">打开取图工程</button>
+    </section>
+    <section>
+      <h3>02　更新源图</h3>
+      <p>选择新取图工程，按图窗短名替换整组图片，保留版式和标题。请重新核对标定。</p>
+      <button id="mcRefresh">按图名换图</button>
+      <input type="file" id="mcRefreshFile" hidden accept=".json">
+    </section>
+    <section>
+      <h3>03　送入 PowerPoint</h3>
+      <p>导出后直接打开 PPTX，或用图联插件追加到同尺寸的演示文稿。旧组稿需重新加入该页。</p>
+      <button id="mcToPpt">前往导出</button>
+    </section>
+  </div>
+  <p class="note">桌面插件为试验版。不启用宏也可导入图片、提取 Office 素材和导出 PPTX。操作说明见工具包中的 LINK.md。</p>
+</details>
 <div id="mcStatus" role="status" aria-live="polite"></div>
 <div class="mc-grid">
 <div class="mc-pane">

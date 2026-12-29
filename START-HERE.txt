@@ -1,6 +1,7 @@
-科研组图助手   |   离线工具包
+图联 FigureLink 1.0.0-rc.1   |   离线工具包
 
 先解压完整文件夹，再用新版 Chrome 或 Edge 打开 OriginFigureComposer/Workbench.html。
+如果下载的是 GitHub 源码包，请直接打开根目录的 Workbench.html。
 顶部「功能地图」可跳到各个工具。单独使用工作台不需要 Python、Origin 或 Office。
 
 1   体验四图对齐
@@ -20,13 +21,18 @@
     用「多页组稿 → 导入组稿」加载 book.json。函数图仅供演示。
     slides.pptx 第一页为原始排版，第二页为按轴框对齐的结果。
 
-4   使用扩展
+4   双端协同
+    操作步骤见 LINK.md。OriginPro 取图后，用「双端协同 → 按图名换图」更新旧拼图。
+    PowerPoint 端可直接打开 PPTX，或试用 powerpoint 目录中的 VBA 源码。
+    两个宿主插件均需 Windows 实机验证，未附预编译加载项。
+
+5   使用扩展
     Origin 工具栏试验请阅读 OriginFigureComposer/INSTALL.md。
     需要 Windows Origin，在工程副本中试用。此包不含 OPX。
     批处理见 batch/README.md，Matplotlib 见 integrations/README.md。
     JavaScript 接口见 sdk/README.md，完整功能地图见 FEATURES.md。
 
-5   可选 AI
+6   可选 AI
     「智能审阅」在本地直接给出提示。使用外部模型须主动运行脚本并配置服务。
     评审只交换排版测量摘要，见 ai/README.md。离线刻度识别见 ai/TICKS.md。
 

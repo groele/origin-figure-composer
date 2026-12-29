@@ -344,49 +344,99 @@
     say('已生成拼图方案。包含候选区及未裁剪原图，请妥善保存。');
   });
   get('Load').onclick=()=>get('LoadFile').click();
-  get('LoadFile').onchange=e=>{
-    const file=e.target.files[0];e.target.value='';
-    if(!file)return;
-    run('正在核验拼图方案…',async()=>{
-      const invalid=()=>err('拼图方案无效，请打开由「保存拼图」生成的 collage.json。');
-      if(file.size>48*1024**2)invalid();
-      let data;
-      try{data=JSON.parse(await file.text())}catch{invalid()}
-      const s=data?.plan;
-      const calibrated=data?.format==='OFC-collage-2';
-      if((!calibrated&&data?.format!=='OFC-collage-1')||typeof s?.pattern!=='string'||s.pattern.length>100)invalid();
-      if(calibrated?!['off','width','height','text'].includes(s.axisMode):s.axisMode!==undefined)invalid();
-      const layout=Mosaic.plan(s);
-      if(!layout.ok||!Object.keys(limits).every(k=>validN(k,s[k]))||
-         !['light','dark','clear'].includes(s.theme)||!['lower','upper','number','none'].includes(s.labels)||
-         ![96,150,300,600,1200].includes(s.dpi)||!Array.isArray(s.slots)||s.slots.length<layout.frames.length||s.slots.length>26)invalid();
-      const next=initial();
-      for(const key of Object.keys(next))if(key!=='slots'&&key!=='axisMode')next[key]=s[key];
-      if(calibrated)next.axisMode=s.axisMode;
-      next.slots=[];
-      for(const slot of s.slots){
-        if(!slot||!['contain','cover'].includes(slot.fit)||!validText(slot.caption)||
-          ![slot.x,slot.y].every(v=>Number.isInteger(v)&&v>=0&&v<=100))invalid();
-        let photo=null;
-        if(slot.photo!==null){
-          const {name,src}=slot.photo;
-          if(typeof name!=='string'||name.length>160||typeof src!=='string'||!/^data:image\/(png|jpeg|webp);base64,[a-zA-Z0-9+/]+={0,2}$/.test(src))invalid();
-          const raw=atob(src.slice(src.indexOf(',')+1)),bytes=new Uint8Array(raw.length);
-          for(let i=0;i<bytes.length;i++)bytes[i]=raw.charCodeAt(i);
-          photo=await photoFrom(new File([bytes],name),pixels(next));
-        }
-        const entry={photo,caption:slot.caption,x:slot.x,y:slot.y,fit:slot.fit};
-        if(slot.axis!==undefined){
-          if(!calibrated||!FigureAxis.valid(slot.axis,photo))invalid();
-          entry.axis={...slot.axis};
-        }
-        next.slots.push(entry);
-        if(size(next)>maxBytes||pixels(next)>96000000)invalid();
+  get('OpenOrigin').onclick=()=>get('LoadFile').click();
+  get('Refresh').onclick=()=>get('RefreshFile').click();
+  get('ToPpt').onclick=()=>get('ExportJump').click();
+  async function readProject(file){
+    const invalid=()=>err('拼图方案无效，请打开由「保存拼图」生成的 collage.json。');
+    if(file.size>48*1024**2)invalid();
+    let data;
+    try{data=JSON.parse(await file.text())}catch{invalid()}
+    const s=data?.plan;
+    const calibrated=data?.format==='OFC-collage-2';
+    if((!calibrated&&data?.format!=='OFC-collage-1')||typeof s?.pattern!=='string'||s.pattern.length>100)invalid();
+    if(calibrated?!['off','width','height','text'].includes(s.axisMode):s.axisMode!==undefined)invalid();
+    const layout=Mosaic.plan(s);
+    if(!layout.ok||!Object.keys(limits).every(k=>validN(k,s[k]))||
+       !['light','dark','clear'].includes(s.theme)||!['lower','upper','number','none'].includes(s.labels)||
+       ![96,150,300,600,1200].includes(s.dpi)||!Array.isArray(s.slots)||s.slots.length<layout.frames.length||s.slots.length>26)invalid();
+    const next=initial();
+    for(const key of Object.keys(next))if(key!=='slots'&&key!=='axisMode')next[key]=s[key];
+    if(calibrated)next.axisMode=s.axisMode;
+    next.slots=[];
+    for(const slot of s.slots){
+      if(!slot||!['contain','cover'].includes(slot.fit)||!validText(slot.caption)||
+        ![slot.x,slot.y].every(v=>Number.isInteger(v)&&v>=0&&v<=100))invalid();
+      let photo=null;
+      if(slot.photo!==null){
+        const {name,src}=slot.photo;
+        if(typeof name!=='string'||name.length>160||typeof src!=='string'||!/^data:image\/(png|jpeg|webp);base64,[a-zA-Z0-9+/]+={0,2}$/.test(src))invalid();
+        const raw=atob(src.slice(src.indexOf(',')+1)),bytes=new Uint8Array(raw.length);
+        for(let i=0;i<bytes.length;i++)bytes[i]=raw.charCodeAt(i);
+        photo=await photoFrom(new File([bytes],name),pixels(next));
       }
-      if(calibrated&&!next.slots.some(s=>s.axis))invalid();
-      edit(()=>{state=next;selected=0},'已恢复拼图。');
-    });
-  };
+      const entry={photo,caption:slot.caption,x:slot.x,y:slot.y,fit:slot.fit};
+      if(slot.axis!==undefined){
+        if(!calibrated||!FigureAxis.valid(slot.axis,photo))invalid();
+        entry.axis={...slot.axis};
+      }
+      next.slots.push(entry);
+      if(size(next)>maxBytes||pixels(next)>96000000)invalid();
+    }
+    if(calibrated&&!next.slots.some(s=>s.axis))invalid();
+    return next;
+  }
+  // Match the host's short names. A page may have been reordered, so sequence
+  // numbers cannot identify panels. Never inherit calibration across revisions.
+  function refreshOrigin(incoming){
+    const count=Mosaic.plan(state).frames.length;
+    if(incoming.slots.length!==Mosaic.plan(incoming).frames.length)
+      err('新取图工程含候选区，请使用 OriginPro 直接导出的工程。');
+    function index(slots,source){
+      const names=new Set(),entries=new Map();
+      for(const item of slots){
+        if(!item.photo){
+          if(source)err('新取图工程有空位，请重新取图。');
+          continue;
+        }
+        if(item.fit!=='contain')err('有图片处于裁剪模式。为保护可见范围，请先选择完整显示。');
+        const {name,file}=item.photo;
+        if(!/^[A-Za-z][A-Za-z0-9]{0,12}\.png$/.test(name)||file.type!=='image/png')
+          err('请使用以 Origin 图窗短名命名的 PNG 图页。');
+        const folded=name.toLowerCase();
+        if(names.has(folded))err('图窗短名重复，无法确定要替换的图片。');
+        names.add(folded);entries.set(name,item);
+      }
+      return entries;
+    }
+    const previous=index(state.slots.slice(0,count),false);
+    if(!previous.size)err('请先打开原拼图，再选择新取图工程。');
+    const fresh=index(incoming.slots,true);
+    if(previous.size!==fresh.size||[...previous.keys()].some(name=>!fresh.has(name)))
+      err('新旧图窗名不完全匹配，请核对可见图数量、短名和大小写。原拼图已保留。');
+    edit(()=>{
+      state.slots=state.slots.map((slot,i)=>{
+        if(i>=count||!slot.photo)return slot;
+        const {photo,axis}=fresh.get(slot.photo.name);
+        const updated={...slot,photo};
+        delete updated.axis;
+        if(axis)updated.axis=axis;
+        return updated;
+      });
+      state.axisMode='off';
+    },'已按图名更新 '+fresh.size+' 张图，保留原版式和标题。旧标定已清除，请核对新图后再对齐。可撤销。');
+  }
+  for(const action of ['Load','Refresh']){
+    get(action+'File').onchange=e=>{
+      const file=e.target.files[0];e.target.value='';
+      if(!file)return;
+      run('正在核验拼图方案…',async()=>{
+        const next=await readProject(file);
+        if(action==='Refresh')refreshOrigin(next);
+        else edit(()=>{state=next;selected=0},'已恢复拼图。');
+      });
+    };
+  }
 
   // A single set of millimetre coordinates drives the preview, SVG and slide.
   const metrics=document.createElement('canvas').getContext('2d');

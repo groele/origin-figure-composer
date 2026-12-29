@@ -1,4 +1,4 @@
-# 科研组图助手 · 核心功能地图
+# 图联 FigureLink · 核心功能地图
 
 打开 `Workbench.html`，点击顶部「功能地图」可直接跳到对应工具。
 
@@ -13,6 +13,8 @@
 「添加图片」支持 PNG、JPEG、WebP。「从 Office 提取」读取 PPTX、DOCX、XLSX 内嵌位图，可能包含隐藏素材或被裁掉的内容，原文档排版不会还原。
 
 Origin 工具栏的 Quick 取当前文件夹中打开的图窗，Capture 按 `layout.json` 取图。用「打开拼图」载入生成的 `origin-collage.json`。工具栏仍待 Windows Origin 实机验收。
+
+[双端协同](LINK.md)支持按图窗名更新旧拼图，并在 PowerPoint 中追加图联幻灯片或重新导出所选对象。桌面插件仍在试用阶段。
 
 ## 02　标定与对齐
 

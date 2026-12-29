@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<customUI xmlns="http://schemas.microsoft.com/office/2006/01/customui">
+  <ribbon>
+    <tabs>
+      <tab id="FigureLinkTab" label="图联 FigureLink">
+        <group id="FigureLinkGroup" label="科研组图">
+          <button id="FLWorkbench" label="打开组图工作台" showImage="false"
+                  screentip="打开本地工作台"
+                  supertip="选择工具包里的 Workbench.html，在浏览器中进行图片标定、组图和印前检查。"
+                  onAction="FLWorkbenchRibbon"/>
+          <button id="FLImport" label="追加组图幻灯片" showImage="false"
+                  screentip="导入工作台导出的 PPTX"
+                  supertip="将尺寸一致的幻灯片追加到当前文稿。尺寸不符或当前文稿不可编辑时，可选择另建匹配尺寸的文稿。"
+                  onAction="FLImportRibbon"/>
+          <button id="FLExport" label="导出所选对象" showImage="false"
+                  screentip="按位置导出 PNG"
+                  supertip="按上边缘从上到下、同高时从左到右，将选中对象逐个导出到新子目录。组合对象作为一张图保存。"
+                  onAction="FLExportRibbon"/>
+        </group>
+      </tab>
+    </tabs>
+  </ribbon>
+</customUI>

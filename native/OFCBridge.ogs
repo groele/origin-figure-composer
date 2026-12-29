@@ -1,4 +1,4 @@
-// Origin Figure Composer. Install the directory under User Files Folder.
+// FigureLink for OriginPro. Install the directory under User Files Folder.
 // Assign the sections to separate unused buttons in the User Defined group.
 [Workbench]
 run -pyf "%YOriginFigureComposer\origin_bridge.py" "workbench";
