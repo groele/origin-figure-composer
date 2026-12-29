@@ -1,4 +1,4 @@
-图联 FigureLink 1.0.0-rc.1   |   离线工具包
+图联 FigureLink 1.0.0   |   离线工具包
 
 先解压完整文件夹，再用新版 Chrome 或 Edge 打开 OriginFigureComposer/Workbench.html。
 如果下载的是 GitHub 源码包，请直接打开根目录的 Workbench.html。

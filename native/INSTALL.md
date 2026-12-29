@@ -1,6 +1,6 @@
 # 图联 FigureLink · OriginPro 工具栏试用说明
 
-此为 1.0.0-rc.1 离线工具包中的实验性工具栏，采用 Origin 用户自定义按钮和内嵌 Python。请在 Windows Origin 的测试工程副本中试用。需要 Python 3.8 或更高版本、PyOrigin 和 originpro。工具栏与图窗读取已通过模拟接口测试，尚待真实 Origin 验收。当前包不含 OPX 安装器。
+此为 1.0.0 离线工具包中的实验性工具栏，采用 Origin 用户自定义按钮和内嵌 Python。请在 Windows Origin 的测试工程副本中试用。需要 Python 3.8 或更高版本、PyOrigin 和 originpro。工具栏与图窗读取已通过模拟接口测试，尚待真实 Origin 验收。当前包不含 OPX 安装器。
 
 ## 第一次使用
 
