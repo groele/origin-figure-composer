@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+*.opj
+*.opju
+*.ogg
+*.oggu
+*.zip
+*.bundle
+*.env
+.DS_Store
+src/work.png
+/MyFigureGrid.c
+/layout.json
+/grid.json
+/frames.csv
+/dist/

@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Origin 科研组图助手 · 总体设计与交互示例</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#faf9f5;color:#142e3b;font:16px/1.8 "Noto Sans CJK SC","Microsoft YaHei",sans-serif}main,header{max-width:1080px;margin:auto;padding:0 32px}header{display:flex;align-items:center;justify-content:space-between;padding-top:28px;font:600 13px monospace;letter-spacing:1.5px;color:#126f69}header span{padding:9px 0;border-top:3px solid}h1{font-size:clamp(26px,4vw,44px);line-height:1.36;margin:36px 0 8px;letter-spacing:-.03em}h1+p{color:#16736c;font-size:14px;margin:0}h1+p+p{max-width:860px;font-size:18px;margin:18px 0 28px}h2{font-size:25px;margin:48px 0 16px;padding-top:14px;border-top:2px solid #132f40}h3{font-size:19px;margin-top:28px}strong{font-weight:650}a{color:#096b64;text-underline-offset:4px}p{margin:15px 0}nav{display:flex;gap:6px 22px;flex-wrap:wrap;margin:25px 0;font-size:14px}table{border-collapse:collapse;background:white;width:100%;font-size:15px;line-height:1.65}td,th{text-align:left;vertical-align:top;padding:12px 15px;border-bottom:1px solid #dce5e5;overflow-wrap:anywhere}th{background:#e4efed;white-space:nowrap}col:first-child{width:23%!important}li{margin-bottom:10px}ul,ol{padding-left:24px}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#152e3b;color:#e4f5ee;padding:24px;border-radius:5px;line-height:1.65;font-size:14px}main{padding-bottom:55px}
+#demo{background:#e4eeeb;border:1px solid #cbdedb;border-radius:10px;padding:22px}#demo h3{margin:0;font-size:21px}.grid{display:grid;grid-template-columns:minmax(0,1fr) 244px;gap:22px;margin:14px 0;align-items:center}.paper{border:1px solid #cbdad8;box-shadow:0 3px 8px #0f41500a;background:#fff}svg{display:block;width:100%}.panel{display:grid;gap:14px;align-content:center;font-size:14px}label{display:flex;gap:7px;align-items:center;cursor:pointer}input{accent-color:#0a7368;margin:0;width:16px;height:16px}input[type=range]{width:100%}output{margin-left:auto;font:600 15px monospace}button{font:inherit;font-weight:bold;cursor:pointer;background:#115e59;color:#fff;border:none;border-radius:5px;padding:8px 18px}button:hover{background:#0a423f}.dim{font-size:13px;color:#466361}#status{background:#fff;padding:10px 14px;border-left:4px solid #008573;font-size:15px}#status.warn{border-color:#c75022;color:#923d1f}#stats{padding:6px;text-align:center;color:#186660;font-size:14px;font-weight:bold}
+@media(max-width:810px){.grid{grid-template-columns:1fr;gap:10px}.panel{gap:10px}main,header{padding-left:16px;padding-right:16px}#demo{padding:13px}td,th{padding:8px 6px;font-size:13px}th{white-space:normal}h2{font-size:21px}pre{padding:14px;font-size:13px}header{font-size:11px}}
+@media print{body{font-size:11pt;background:white}.panel,nav,header{display:none}.grid{display:block}.paper{max-width:130mm;margin:auto}tr,#demo,pre{break-inside:avoid}h2,h3{break-after:avoid}pre{color:#132f40;background:#eee}main{padding:0}td,th{font-size:10pt;padding:6px}}
+</style></head><body><header><span>ORIGIN FIGURE COMPOSER</span> DESIGN · 01</header>
+<main><h1 id="origin-科研组图助手-总体设计">Origin 科研组图助手 · 总体设计</h1>
+<p><strong>设计稿 1.0　｜　面向科研制图、研发与测试　｜　状态为待原型验证</strong></p>
+<p>目标是让一张论文组合图在首次制作、换数据、换子图、改期刊尺寸和软件升级之后，依然能够安全地重做。衡量成功的标准是用户能说清楚这次改了什么、什么被保留、哪里还要看一眼，并随时能找回上一版。</p>
+<section id="demo"><h3>返修演练　换掉六联图中的 (c)</h3>
+<div class="dim">页面 180 × 96 mm。试着换入长刻度图，再比较锁定框宽与允许重排的结果。彩色横条代表 (c) 左侧文字占用的空间。</div>
+<div class="grid"><div><div class="paper"><svg id="view" viewBox="0 0 180 96" role="img" aria-label="规则网格组图"></svg></div><div id="stats"></div></div>
+<div class="panel"><button id="replace">换入长刻度图 (c)</button>
+<label for="extra">左侧文字外伸量<output id="extent" for="extra"></output></label>
+<input id="extra" type="range" min="6" max="27" step="1" value="11">
+<label><input type="checkbox" id="lock">锁定框宽 42 mm</label>
+<label><input type="checkbox" id="reflow">预览等宽重排</label>
+<label><input type="checkbox" id="second">模拟重绘后再多占 3 mm</label>
+<button id="reset" style="background:#435f6e">恢复原布局</button></div></div>
+<div id="status" aria-live="polite"></div>
+<div class="dim">几何演示使用模拟曲线和给定外伸量，模拟重绘仅在首次重排后生效。另预留 (b) 右侧 2 mm 与安全间距 3 mm。未连接 Origin，也未测量真实字体。</div></section>
+<nav><a href="#产品决策">01　产品决策</a><a href="#把返修流程作为主场景">02　把返修流程作为主场景</a><a href="#总体架构与扩展边界">03　总体架构与扩展边界</a><a href="#保存什么升级时如何读取">04　保存什么，升级时如何读取</a><a href="#排版与约束">05　排版与约束</a><a href="#失败时如何保护成果">06　失败时如何保护成果</a><a href="#验证顺序和发布门槛">07　验证顺序和发布门槛</a><a href="#依据与待验证事项">08　依据与待验证事项</a><a href="#开源项目的借鉴与取舍">09　开源项目的借鉴与取舍</a></nav><h2 id="产品决策">01　产品决策</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>决策</th>
+<th>设计理由</th>
+<th>要付出的代价</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>一个离线 Origin App，交付为 OPX</td>
+<td>保留 Origin 对象的可编辑性，减少安装依赖</td>
+<td>每个支持的 Origin 版本都需要实机验证</td>
+</tr>
+<tr class="even">
+<td>默认按坐标轴围成的绘图区对齐</td>
+<td>长短刻度造成的留白差异不应破坏轴框对齐</td>
+<td>文字越界需要单独检测，复杂对象需人工复核</td>
+</tr>
+<tr class="odd">
+<td>来源、模板、项目、成品分开</td>
+<td>同一套规范可供多人复用，单图例外跟随项目</td>
+<td>需要保存图源映射和版本信息</td>
+</tr>
+<tr class="even">
+<td>每次新建结果，按需主动重建</td>
+<td>原图和人工修订版可保留，改动容易追踪</td>
+<td>会多占用项目空间，需要提供版本列表</td>
+</tr>
+<tr class="odd">
+<td>先支持单图层二维图</td>
+<td>可较快验证从合并、重排到重开项目的完整流程</td>
+<td>多轴、插图和显微照片分阶段接入</td>
+</tr>
+</tbody>
+</table>
+<p><strong>前提和边界</strong>　目前假定用户手中有可编辑的 Origin 图窗。只有 PNG、截图或照片时，内部文字和坐标轴无法按原生对象修改。此类输入以后作为锁定比例的图片面板接入。首版不重绘科研数据，不调整拟合和峰位，不做任意脚本市场、云同步或跨软件实时联动。</p>
+<h2 id="把返修流程作为主场景">02　把返修流程作为主场景</h2>
+<ol type="1">
+<li><strong>选图与检查。</strong> 显式指定图窗和顺序。列出每图的图层数、轴类型、数据引用、文字对象、缩放状态和不支持项。图源不明、丢失或重名时等待重新绑定。窗口的当前排列顺序不参与推断。</li>
+<li><strong>选择规范。</strong> 载入团队模板，或从参考图提取勾选的尺寸和字体。颜色、线型、符号和文字内容默认保留。缺失字体必须提示。禁止静默替换有科学含义的符号。</li>
+<li><strong>试排。</strong> 展示原值、目标值、哪些面板会移动及原因。草图只说明几何，最终预览要在 Origin 的临时新页重绘。用户可以锁定单图宽高、图例或特定字号。</li>
+<li><strong>确认与生成。</strong> 重新核对来源、模板及预览页。发生变化就作废旧计划。确认的是已检查的同一张新页，避免重做时改变结果。保留修改记录和上一版。</li>
+<li><strong>检查与交付。</strong> 分开显示图内属性检查和导出文件检查。工作图可带待复核项保存，批量交付遇到待复核项暂停。人工确认必须关联具体文件和问题。</li>
+<li><strong>返修。</strong> 每个位置有稳定的面板 ID。替换 (c) 只更换该位置绑定的图源。保留其余面板、顺序、显示编号与锁定设置。需要连带改变其他面板时展示差异，确认后另存。成品中未经登记的手动改动保留在原版，无法可靠识别时提示重新指定需要继承的例外。</li>
+</ol>
+<p><strong>重要区别</strong>　模板复用的是排版规范。成品可能仍引用原工作表，数据更新后旧图也可能变化。复现投稿当日的图应另行归档当时的工程和数据副本、最终导出文件及任务记录。插件默认不复制敏感数据。源图样式变化通过用户主动重建同步。</p>
+<h2 id="总体架构与扩展边界">03　总体架构与扩展边界</h2>
+<p>采用一个安装包、内部模块分层的设计。首选 LabTalk 作为启动入口，Origin C 实现流程、计算与宿主接口。计算模块只接收普通数值和记录，不直接访问活动窗口。首版运行时不要求安装外部 Python 或在线服务。</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>层次</th>
+<th>负责什么</th>
+<th>不允许做什么</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>界面与任务流程</td>
+<td>选图、设置、差异预览、确认、取消、恢复</td>
+<td>在按钮事件中直接改图，或重复实现布局公式</td>
+</tr>
+<tr class="even">
+<td>布局与检查规则</td>
+<td>合并约束、计算绝对位置、生成变更清单、判断冲突</td>
+<td>查询当前窗口、使用屏幕像素或写文件</td>
+</tr>
+<tr class="odd">
+<td>Origin 与文件适配</td>
+<td>探测支持能力、读取快照、建临时页、应用计划、读回、导出</td>
+<td>自行放宽约束、覆盖源图或替用户选择图源</td>
+</tr>
+</tbody>
+</table>
+<p><strong>一次任务的数据流</strong></p>
+<pre><code>图源快照 + 模板快照 + 面板例外 + 当前环境能力
+  → 几何排版计划与差异
+  → Origin 临时新页排版与重绘
+  → 读取实际边界与格式，形成诊断
+  → 必要时重新计算并重新预览
+  → 用户确认本次计划和结果页
+  → 保留可编辑图页，单独导出并检查文件</code></pre>
+<p><strong>四类扩展接口</strong>　先以内部模块实现，每类模块必须声明支持范围、版本和无法完成时的行为。</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>模块</th>
+<th>输入与输出</th>
+<th>将来新增功能的方式</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>图形适配</td>
+<td>图源 → 可测量对象、不可修改属性、比例约束</td>
+<td>增加双轴或照片适配，明确整组移动的子对象</td>
+</tr>
+<tr class="even">
+<td>布局策略</td>
+<td>面板尺寸、间距、锁定项 → 位置计划或冲突</td>
+<td>增加跨行跨列、主图带辅图，沿用检查模块</td>
+</tr>
+<tr class="odd">
+<td>检查规则</td>
+<td>计划、重绘结果与导出证据 → 按面板定位的问题</td>
+<td>增加期刊字号、线宽或色彩要求</td>
+</tr>
+<tr class="even">
+<td>导出器</td>
+<td>已确认的成图与参数 → 新文件、尺寸和检查状态</td>
+<td>增加 SVG、TIFF 等格式，各自验证文字和图像兼容性</td>
+</tr>
+</tbody>
+</table>
+<p>共享模板仅允许声明参数，无可执行命令。新增模块需要至少一个正常样本和一个故障样本。只有后续确认原生接口无法满足某种文件检查时，才考虑引入可选的外部检查工具。</p>
+<h2 id="保存什么升级时如何读取">04　保存什么，升级时如何读取</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>记录</th>
+<th>关键内容</th>
+<th>生命周期</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>团队模板</td>
+<td>模板 ID、修订号、页面、边距、样式、编号、导出规则</td>
+<td>可共享，无图源路径和原始数据</td>
+</tr>
+<tr class="even">
+<td>组图项目</td>
+<td>项目 ID、面板 ID、排序及显示编号、图源定位与确认信息、锁定项、模板完整副本</td>
+<td>与本次研究工程关联</td>
+</tr>
+<tr class="odd">
+<td>排版计划</td>
+<td>输入修订、算法版本、目标框坐标、样式变化、未解析项、诊断</td>
+<td>预览与执行共用，来源发生变化后过期</td>
+</tr>
+<tr class="even">
+<td>成品记录</td>
+<td>成品修订、实测坐标、插件与宿主版本、字体环境、导出参数、检查与确认记录</td>
+<td>每次交付新增一份，历史记录保留</td>
+</tr>
+</tbody>
+</table>
+<p><strong>存储选择</strong>　原型先验证工程旁的独立 UTF-8 配置文件，并测试中文路径、目录只读、移动工程和共享目录冲突。工程未保存时仅提供会话试排和手动另存配置。使用项目 ID、相对定位线索和对象特征核对来源，不能假定 Origin 的窗口名或内部编号跨工程永久有效。来源身份不确定时停止。新文件先写入同目录临时路径，读回校验后以新文件名发布。无法安全写入时保留图页，单独提示配置未保存。</p>
+<p><strong>升级规则</strong>　插件发布版本、配置结构版本、模板修订号和排版算法版本分别记录。配置升级在副本上逐级进行，展示差异并保留旧文件。未知主版本仅读取可解释的摘要，禁止覆盖。旧项目按原绝对位置试排并重新核对当前环境。显式选择重新优化后才采用新算法，另存新修订。字体和渲染环境变化时无法保证逐像素一致。</p>
+<h3 id="示例模板供研发约定字段">示例模板，供研发约定字段</h3>
+<p>以下仅为建议的数据结构。实际执行还需要项目中的六个图源绑定。尺寸为示例，投稿时以具体期刊要求为准。</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode json"><code class="sourceCode json"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;schemaVersion&quot;</span><span class="fu">:</span> <span class="dv">1</span><span class="fu">,</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;templateId&quot;</span><span class="fu">:</span> <span class="st">&quot;lab-six-panel&quot;</span><span class="fu">,</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;revision&quot;</span><span class="fu">:</span> <span class="dv">1</span><span class="fu">,</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;layoutVersion&quot;</span><span class="fu">:</span> <span class="st">&quot;grid-1&quot;</span><span class="fu">,</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;pageMm&quot;</span><span class="fu">:</span> <span class="fu">{</span> <span class="dt">&quot;width&quot;</span><span class="fu">:</span> <span class="dv">180</span><span class="fu">,</span> <span class="dt">&quot;height&quot;</span><span class="fu">:</span> <span class="dv">96</span> <span class="fu">},</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;grid&quot;</span><span class="fu">:</span> <span class="fu">{</span> <span class="dt">&quot;rows&quot;</span><span class="fu">:</span> <span class="dv">2</span><span class="fu">,</span> <span class="dt">&quot;columns&quot;</span><span class="fu">:</span> <span class="dv">3</span><span class="fu">,</span> <span class="dt">&quot;order&quot;</span><span class="fu">:</span> <span class="st">&quot;row-major&quot;</span> <span class="fu">},</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;marginMm&quot;</span><span class="fu">:</span> <span class="fu">{</span> <span class="dt">&quot;left&quot;</span><span class="fu">:</span> <span class="dv">14</span><span class="fu">,</span> <span class="dt">&quot;right&quot;</span><span class="fu">:</span> <span class="dv">4</span><span class="fu">,</span> <span class="dt">&quot;top&quot;</span><span class="fu">:</span> <span class="dv">6</span><span class="fu">,</span> <span class="dt">&quot;bottom&quot;</span><span class="fu">:</span> <span class="dv">10</span> <span class="fu">},</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;frameGapMm&quot;</span><span class="fu">:</span> <span class="fu">{</span> <span class="dt">&quot;x&quot;</span><span class="fu">:</span> <span class="dv">18</span><span class="fu">,</span> <span class="dt">&quot;y&quot;</span><span class="fu">:</span> <span class="dv">16</span> <span class="fu">},</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;framePolicy&quot;</span><span class="fu">:</span> <span class="st">&quot;equal-size&quot;</span><span class="fu">,</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;factor&quot;</span><span class="fu">:</span> <span class="dv">1</span><span class="fu">,</span></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;textPt&quot;</span><span class="fu">:</span> <span class="fu">{</span> <span class="dt">&quot;axisTitle&quot;</span><span class="fu">:</span> <span class="dv">9</span><span class="fu">,</span> <span class="dt">&quot;tick&quot;</span><span class="fu">:</span> <span class="dv">8</span><span class="fu">,</span> <span class="dt">&quot;legend&quot;</span><span class="fu">:</span> <span class="dv">8</span><span class="fu">,</span> <span class="dt">&quot;panel&quot;</span><span class="fu">:</span> <span class="dv">10</span> <span class="fu">},</span></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;export&quot;</span><span class="fu">:</span> <span class="fu">{</span> <span class="dt">&quot;format&quot;</span><span class="fu">:</span> <span class="st">&quot;PDF&quot;</span><span class="fu">,</span> <span class="dt">&quot;margin&quot;</span><span class="fu">:</span> <span class="st">&quot;page&quot;</span><span class="fu">,</span> <span class="dt">&quot;scale&quot;</span><span class="fu">:</span> <span class="dv">1</span> <span class="fu">}</span></span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
+<p>校验必须拒绝非正尺寸、负间距、重复面板 ID、未知必需字段类型、容量不足、无效单位以及无限数值。模板中省略的曲线与符号样式保持原样。生成计划时先展开默认参数并保存完整结果，避免后续默认值改变旧项目。</p>
+<h2 id="排版与约束">05　排版与约束</h2>
+<p><strong>坐标与单位</strong>　页面左上角是原点，向右和向下为正。位置、尺寸和间距均使用毫米，字号与线宽使用 pt，位图导出时才使用 DPI。保留计算精度，写入宿主时统一换算，再读回实测值。每次以原始快照计算绝对坐标，避免反复乘缩放系数。</p>
+<p><strong>默认算法</strong>　每列同一左边线，每行同一上边线。给定可用页面、四边留白和框间距，绘图区宽度等于页面宽度减去左右边距和全部列间距后除以列数。高度按行计算。上述模板会得到 42 × 32 mm 的六个框，左边线位于 14、74、134 mm，上边线位于 6、54 mm。</p>
+<p><strong>约束顺序</strong></p>
+<ol type="1">
+<li>数据引用、坐标含义、源图、不得裁切及明确锁定项属于硬约束。硬约束相互冲突时停止并说明原因。</li>
+<li>页面尺寸、绘图区等大、刊物最小字号与指定比例依照用户勾选执行。若全部锁定导致放不下，列出需放宽的条件，等待选择。</li>
+<li>自动留白、图例位置和编号偏移在允许范围内优化。任何影响其他面板的变化都要出现在预览里。</li>
+</ol>
+<p><strong>绘图区比例与数据比例</strong>　相同框宽不代表相同数据尺度。普通折线图默认保留数据范围和轴变换。若用户要求线性轴每单位数据对应相同长度，先检查量纲，并令绘图区宽度与该轴跨度成正比。该要求可能与等宽排版冲突。图像和等比例空间坐标默认保护比例，禁止自动拉伸。不同量纲和非线性轴不自动共用数据尺度。</p>
+<p><strong>文字与边界</strong>　先指定成品页面，固定图层因子为 1，分类设置轴标题、刻度和图例字号，再重绘读回。边距和间距包含文字预算。每列取左右外伸最大值，每行取上下外伸最大值。相向外伸量之和再加安全距离是最小间距。无法读出可靠边界的对象标为待复核，禁止假设占用为零。首版使用固定边距和人工预览。自动调整在测量验证后开放，拟限定最多三轮并检测重复布局，无法收敛则停止。不得单独缩小一张图的字号来消除冲突。</p>
+<p><strong>返修例子</strong>　将 (c) 替换为长刻度图。假设 (b) 向右外伸 2 mm，(c) 向左外伸 22 mm，安全间距 3 mm，则这两列至少需要 27 mm。现有 18 mm 少了 9 mm。只增加第二道列间距，固定页面且保持等宽时，每框由 42 mm 改为 39 mm。若宽度锁定为 42 mm，则需要至少 189 mm 宽的页面，或改用另一种布局。先展示影响范围，再决定如何更新。</p>
+<h2 id="失败时如何保护成果">06　失败时如何保护成果</h2>
+<p>一个 Origin 会话串行执行一次写入任务。开始前记录当前窗口、可验证的源图属性和任务标识，尽量避免修改全局设置。成图与导出分开提交。设计不依赖宿主具备跨命令事务。</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>失败场景</th>
+<th>处置与恢复</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>预览后源图、数据或设置发生变化</td>
+<td>重新读取并比对可验证项，作废旧计划。变化无法可靠识别时要求重新预览</td>
+</tr>
+<tr class="even">
+<td>合并结果图层数不符、数据引用或轴类型异常</td>
+<td>阻止提交，保留诊断和原图。只清理本任务可确认归属的临时对象</td>
+</tr>
+<tr class="odd">
+<td>临时页生成后取消</td>
+<td>允许放弃本次草稿，恢复可恢复的界面状态。人工改过的草稿先提示</td>
+</tr>
+<tr class="even">
+<td>宿主崩溃或断电</td>
+<td>重启后列出未完成记录，用户核对再恢复。不能保证整个 Origin 工程自动回滚</td>
+</tr>
+<tr class="odd">
+<td>导出失败、同名文件、磁盘不足</td>
+<td>原成品保持，图页可单独重试导出。未经验证的临时文件不作为正式成品</td>
+</tr>
+<tr class="even">
+<td>两人同时修改同一份项目配置</td>
+<td>写入前检查上次读取的修订号，冲突时另存分支。首版不提供实时协作</td>
+</tr>
+</tbody>
+</table>
+<p><strong>验收状态</strong>　通过、待复核、阻断。自动检查只对已测量的属性负责。旋转文字、富文本、缺字、外挂图例和外部图片需要按能力分级。导出采用整页和 100% 比例，仍需检查跨页对象。文件存在且非空仅说明写入有结果，不代表内容合格。日志默认只记录面板代号、错误、数值差异和版本，不收集原始数据或联网发送。</p>
+<h2 id="验证顺序和发布门槛">07　验证顺序和发布门槛</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>阶段</th>
+<th>交付与风险</th>
+<th>允许进入下一阶段的证据</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>P0 技术验证</td>
+<td>在实际 Windows Origin 上用脚本跑通六图合并、固定字号、保存重开和整页 PDF</td>
+<td>提供工程样本、前后属性对照和导出文件。明确哪些对象不可测，失败时缩小支持范围</td>
+</tr>
+<tr class="even">
+<td>V1 可用版</td>
+<td>单层二维折线、散点和普通柱状图，规则网格、参考样式、模板、换图、手动边距、预览、PDF</td>
+<td>新建、返修、重开、失败恢复全流程通过。仅发布已测构建和图型组合</td>
+</tr>
+<tr class="odd">
+<td>V1.x 批量版</td>
+<td>可靠边界测量、自动留白、TIFF、队列和检查报告</td>
+<td>故意越界样本不得误报通过，自动重排有上限，失败任务不影响后续安全任务</td>
+</tr>
+<tr class="even">
+<td>V2 扩展版</td>
+<td>逐项接入双轴、插图、热图、锁定比例照片和跨格布局</td>
+<td>每类独立验证轴关联、子对象相对位置、图像比例与比例尺，未通过的类型继续受限</td>
+</tr>
+</tbody>
+</table>
+<p><strong>最小验收集</strong></p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>编号</th>
+<th>要做的实验</th>
+<th>通过条件</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>T01</td>
+<td>六个原始尺寸、字号和缩放系数不同的图套用示例模板</td>
+<td>读回目标框 42 × 32 mm，拟定位置和尺寸偏差各 ≤ 0.1 mm，因子为 1。分类核对字号</td>
+</tr>
+<tr class="even">
+<td>T02</td>
+<td>两次从同一数据和设置生成，再保存、关闭和重开</td>
+<td>没有累积偏移。轴范围、方向、变换、来源、图例绑定和误差棒关联符合支持范围</td>
+</tr>
+<tr class="odd">
+<td>T03</td>
+<td>在测试工程副本中改一个数据点</td>
+<td>对应曲线按预期更新。其他面板不误绑。原图样式不被插件改写</td>
+</tr>
+<tr class="even">
+<td>T04</td>
+<td>仅替换 (c)，模拟长刻度和锁定宽度</td>
+<td>保留其他五图映射、编号与例外，明确提示少 9 mm，未确认时不改成品</td>
+</tr>
+<tr class="odd">
+<td>T05</td>
+<td>故意让图例跨页，加入旋转标题、缺失字体与上下标</td>
+<td>有证据的越界阻断交付，无法测量的至少待复核。不能给出全通过</td>
+</tr>
+<tr class="even">
+<td>T06</td>
+<td>预览后改图源、切换当前图窗、删除或重命名图源</td>
+<td>不误操作活动图，不用过期计划。无法确认身份时重新绑定</td>
+</tr>
+<tr class="odd">
+<td>T07</td>
+<td>临时页取消、配置只读、导出中断、重启</td>
+<td>不覆盖旧文件，不删除不明对象。图页成功后可单独重试导出</td>
+</tr>
+<tr class="even">
+<td>T08</td>
+<td>载入旧模板及未来未知版本</td>
+<td>可迁移项另存副本，未知主版本拒绝写入，历史布局仍可查看</td>
+</tr>
+<tr class="odd">
+<td>T09</td>
+<td>查看实际 PDF，后续加入 TIFF</td>
+<td>逐页查物理大小、边缘裁切、字体替换及文字可读性。位图再按尺寸与 DPI 核对像素数</td>
+</tr>
+</tbody>
+</table>
+<p><strong>兼容性策略</strong>　从用户实际使用的一个 Origin 构建开始，记录版本、补丁、版别、系统缩放、字体及导出格式。覆盖中文与英文环境、100% 和 150% 显示缩放，加入长路径和缺字反例。新版本先探测并只开放已验证的只读能力，写入功能按测试通过的组合启用。任一误改源图、数据错绑、覆盖历史成果或严重越界误报均阻止该组合发布。具体误差阈值需用实机样本校准。</p>
+<h2 id="依据与待验证事项">08　依据与待验证事项</h2>
+<ul>
+<li>Origin 官方支持把 LabTalk、Origin C 和 X-Function 等组件封装为 OPX。<a href="https://docs.originlab.com/appdev/app-development/">App 开发与打包</a></li>
+<li>合并时可指定来源、保留源图、控制页面及图层缩放。多图层分组可能改变图层关联，因此首版先限制来源结构。<a href="https://docs.originlab.com/x-function/ref/merge_graph/">merge_graph 参数</a></li>
+<li>图层可按毫米定位，实际写入与读回精度应在宿主中测量。<a href="https://docs.originlab.com/x-function/ref/laysetpos/">laysetpos</a> · <a href="https://docs.originlab.com/origin-help/pd-dialog-size-tab/">图层尺寸</a></li>
+<li>页面变化和图层变化都可能影响字号。固定缩放因子不会统一原本不同的字号。<a href="https://docs.originlab.com/quick-help/change-size-of-textlabels/">字号机制 FAQ-152</a></li>
+<li>枚举图形对象能辅助测量，尚未确认可取得全部刻度及富文本的最终可见边界。<a href="https://docs.originlab.com/originc/ref/graphobject/">GraphObject</a></li>
+<li>整页导出的尺寸设置需与文件检查配合。<a href="https://docs.originlab.com/quick-help/set-expgraph-size-resolution/">按实际尺寸导出 FAQ-441</a></li>
+</ul>
+<p><strong>下一项工程决策</strong>　用真实六图工程验证对象读取、临时页生成、引用保持和重开效果。若刻度外边界无法稳定测量，仍可交付固定间距、精确轴框和人工预览。若数据绑定或源图安全无法保证，暂停该图型的写入功能。</p>
+<h2 id="开源项目的借鉴与取舍">09　开源项目的借鉴与取舍</h2>
+<p>优先采用与 Origin 原生对象有关的示例。外部排版工具用来对照结果和发现异常情况。当前演示独立编写，没有捆绑下列代码，也无需安装这些项目。</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>项目与许可</th>
+<th>借鉴的机制</th>
+<th>在本项目中的落点</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><a href="https://github.com/originlab/Apps">OriginLab Apps</a> 与 <a href="https://github.com/originlab/OriginC-Samples">OriginC-Samples</a>，均为 MIT</td>
+<td>官方仓库将示例、源码、工具分开，提供 Code Builder 调试说明及 Graphing、GetNBox 示例</td>
+<td>将样图、脚本入口、宿主适配、打包工具分开。P0 先用简易参数对话框测试读写。对发布包做全新安装和重启验证，无须用户配置开发目录</td>
+</tr>
+<tr class="even">
+<td><a href="https://github.com/originlab/Python-Samples/blob/main/4.%20Graphing/Merge%20Graphs.py">OriginLab Merge Graphs.py</a>，<a href="https://github.com/originlab/Python-Samples/blob/main/LICENSE">MIT</a></td>
+<td>通过内置 Python 将一批明确指定的图名交给合并命令</td>
+<td>作为 P0 调用方式参考，补上来源校验、保留原图、固定页面和失败检测。Python 仅用于可选验证脚本，正式技术栈由实测决定</td>
+</tr>
+<tr class="odd">
+<td><a href="https://github.com/burghoff/Scientific-Inkscape#the-scaler">Scientific Inkscape</a>，GPL-2.0-or-later</td>
+<td>Scaler 支持按参照物匹配绘图区及排除个别对象。Homogenizer 分别统一字体、字号和线宽</td>
+<td>显式选定参考图，几何、文字、线宽独立勾选。先排除锁定对象，再应用变更。直接读取原生图层框，避免根据向量线段猜测轴框</td>
+</tr>
+<tr class="even">
+<td><a href="https://github.com/matplotlib/matplotlib/blob/main/lib/matplotlib/_constrained_layout.py">Matplotlib 约束布局源码</a>，<a href="https://github.com/matplotlib/matplotlib/blob/main/LICENSE/LICENSE">Matplotlib 许可</a></td>
+<td>首轮移动图框后，刻度文字可能改变占用空间，因此源码安排第二轮计算</td>
+<td>实测能力就绪后先排版再重测。有新增越界则重新计算，最多三轮。三轮是本项目的保护上限，未收敛的结果转为待复核或阻断</td>
+</tr>
+<tr class="odd">
+<td><a href="https://patchwork.data-imaginist.com/articles/guides/layout.html">patchwork 布局指南</a>，<a href="https://github.com/thomasp85/patchwork/blob/main/DESCRIPTION">MIT</a></td>
+<td>绘图区尺寸与外围装饰分开，支持按区域命名布局</td>
+<td>以固定面板 ID 绑定数据。为跨格布局预留矩形区域和行列跨度，避免把面板名称写成当前数组索引</td>
+</tr>
+<tr class="even">
+<td><a href="https://github.com/nucleic/kiwi">Kiwi</a>，<a href="https://github.com/nucleic/kiwi/blob/main/LICENSE">Modified BSD</a></td>
+<td>用线性等式、不等式和优先级表达约束</td>
+<td>首版用可直接验证的公式。仅在跨格、锁定比例和多优先级确有需要时评估求解器。C++ 与 Origin C 的集成、分发和性能必须先单独验证</td>
+</tr>
+</tbody>
+</table>
+<h3 id="新增设计决策与回归测试">新增设计决策与回归测试</h3>
+<p><strong>参考图与锁定冲突</strong>　假设参考图轴标题为 9 pt，(d) 的轴标题锁定为 10 pt，其他图为 8 pt。只勾选轴标题匹配，期望五图为 9 pt，(d) 仍为 10 pt，报告中明确列出一项保留例外。若投稿模板强制九磅，显示冲突并阻止通过。刻度、图例、颜色与线宽保持不变。</p>
+<p><strong>重绘后再测量</strong>　采用第 05 节的长刻度例子。第一次重排后框宽为 39 mm。若重绘后观测到 (c) 又向左多占用 3 mm，第二道间距要增至 30 mm，每个框宽改为 38 mm。再次测量，稳定后才可确认。两种布局来回跳动时中止并定位对象。交互示例的“模拟重绘”只注入这一次额外占用量。</p>
+<p><strong>跨格兼容</strong>　以两行的 A A B 和 C D E 为例，A 占首行前两列，其余各占一格。要求每个面板覆盖连续矩形，重复占用和非矩形均报错。首版仍只接受规则网格。未来导入旧版模板时，每格默认为独立面板。</p>
+<p><strong>可立即试用的外部路径</strong>　对已有 Origin 图先导出保留文本的矢量 PDF 副本。用 Inkscape 内置 PDF 导入器打开，在副本中试用 Scientific Inkscape 的 Flattener，逐图分组后以 Scaler 匹配轴框，再以 Homogenizer 统一文本和线宽。检查数学符号、上下标、图例和散点标记。文字已转曲或没有明确轴框时，回原图处理。外部结果不会自动回写 Origin 数据链接。</p>
+<p><strong>依赖管理</strong>　若未来实际复用代码，记录仓库、固定提交、文件、许可、修改及随包声明。MIT 示例保留版权和许可。对 GPL 代码先确认分发方式和许可相容性。官方示例的授权不涵盖所有第三方 OPX 或 Origin 软件本体。</p>
+</main>
+<script>
+const byId=id=>document.getElementById(id), E=byId('extra'),L=byId('lock'),R=byId('reflow'), S=byId('status'), V=byId('view');
+const fmt=n=>Number(n.toFixed(2));
+function draw(){
+const first=+E.value,second=byId('second').checked&&first>13&&R.checked&&!L.checked, e=first+(second?3:0), need=e+5, delta=Math.max(0,need-18),change=R.checked&&!L.checked?delta:0,w=42-change/3,blocked=delta>change;
+byId('extent').textContent=first+' mm';
+let buf='<title>六联图的坐标轴框及子图 c 的文字空间</title>';
+for(let i=0;i<6;i++){
+ let col=i%3,x=14+col*(w+18)+(col===2?change:0),y=i<3?6:54,c=i===2;
+ let color=c?(blocked?'#b94d26':'#007669'):'#244457';
+ buf+='<g transform="translate('+x+' '+y+')">';
+ if(c)buf+='<rect x="'+(-e)+'" y="12" width="'+e+'" height="8" fill="'+color+'" fill-opacity=".17"/><path d="M -'+e+' 13 v6 M -'+e+' 16 H0" stroke="'+color+'" stroke-width=".35"/>';
+ buf+='<rect width="'+w+'" height="32" fill="none" stroke="'+color+'" stroke-width=".35"/><text x="1.6" y="5" fill="'+color+'" font-size="3.7" font-weight="700">('+('abcdef'[i])+')</text>';
+ for(let k=0;k<4;k++)buf+='<path d="M '+(w*k/3)+' 32v1 M0 '+(k*32/3)+'h-1" stroke="'+color+'" stroke-width=".28"/>';
+ let pts=[];
+ for(let j=0;j<=100;j++){let t=j/100,z=25-17*Math.exp(-Math.pow((t-.33-i*.04)*7,2))-6*Math.exp(-Math.pow((t-.75)*10,2))+Math.sin(18*t+i);pts.push((t*w).toFixed(2)+','+z.toFixed(2))}
+ buf+='<polyline points="'+pts.join(' ')+'" fill="none" stroke="'+color+'" stroke-width=".55"/><text x="'+w/2+'" y="37.5" font-size="3.1" text-anchor="middle" fill="#485e6e">'+fmt(w)+' mm</text></g>';
+}
+V.innerHTML=buf;S.className=blocked?'warn':'';
+byId('stats').textContent='轴框 '+fmt(w)+' × 32 mm　·　列间距 18 / '+(18+change)+' mm';
+S.textContent=blocked?'空间不足 '+delta+' mm。'+(L.checked?'框宽已锁定，原布局保留。页面至少需增至 '+(180+delta)+' mm，或解除锁定并预览重排。':'可勾选“预览等宽重排”查看对六个轴框的影响。'):change?(second?'重绘后又多占 3 mm，需再次调整。':'')+'重排方案将第二道列间距增加 '+change+' mm。六个框都变窄 '+fmt(change/3)+' mm，编号和轴高保持不变。':'按示例预算，第二道列间距需要 '+need+' mm，现有 18 mm 足够。保留原布局。';
+}
+[E,L,R,byId('second')].forEach(el=>el.addEventListener('input',draw));
+byId('reset').onclick=()=>{E.value=11;L.checked=R.checked=byId('second').checked=false;draw()};
+byId('replace').onclick=()=>{E.value=22;L.checked=R.checked=byId('second').checked=false;draw()};
+draw()
+</script></body></html>

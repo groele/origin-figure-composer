@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "graphs": ["Graph1", "Graph2", "Graph3", "Graph4", "Graph5", "Graph6"],
+  "width": 180, "height": 96, "rows": 2, "cols": 3,
+  "left": 14, "right": 4, "top": 6, "bottom": 10, "gapX": 18, "gapY": 16
+}

@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>科研组图助手 · 布局工作台</title>
+<style>
+:root{--ink:#162e3a;--green:#096c62;--line:#d5e1e0;--red:#a54020}*{box-sizing:border-box}body{background:#f5f7f6;margin:0;color:var(--ink);font:14px/1.6 "Noto Sans CJK SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+header{padding:17px max(3vw,18px);display:flex;align-items:center;gap:10px;background:#102f3c;color:white;flex-wrap:wrap}
+header b{font-size:18px;letter-spacing:1px}header small{color:#a5e6da;letter-spacing:1px}button,select,input{font:inherit;color:inherit;border:1px solid #c4d3d2;border-radius:6px;background:white;padding:6px 10px;min-width:0}button{cursor:pointer;font-weight:600}button:hover:not(:disabled){box-shadow:0 0 0 2px #96c7c2}button:disabled{opacity:.45;cursor:not-allowed}button.go{background:var(--green);color:white;border-color:transparent}header button{background:transparent;border-color:#66828d;color:white}header .spacer{flex:1}
+main{max-width:1590px;margin:20px auto;padding:0 2.5vw;display:grid;grid-template-columns:266px minmax(0,1fr) 242px;gap:16px;align-items:start}section,aside{background:white;border:1px solid var(--line);border-radius:10px;min-width:0}aside{padding:16px}h2{font-size:16px;margin:0 0 12px;letter-spacing:.4px}h3{font-size:14px;margin:15px 0 9px}p{margin:8px 0;color:#52686e}small,.note{font-size:12px}label{color:#48616b;font-size:13px;display:block}input,select{display:block;width:100%;font-size:14px;color:var(--ink);margin-top:4px}input[type=checkbox]{width:16px;display:inline;margin:0 5px 0 0;accent-color:var(--green);vertical-align:middle}input:invalid{border-color:var(--red)}.two{display:grid;grid-template-columns:1fr 1fr;gap:9px}.flex{display:flex;gap:7px;flex-wrap:wrap;align-items:center}.flex button{flex:auto}.divider{border-top:1px solid var(--line);padding-top:14px;margin-top:16px}.canvas-head{padding:15px 16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px}.canvas-head h2{margin:0}.canvas{background-color:#e8eeec;background-image:radial-gradient(#d0dad7 .8px,transparent .9px);background-size:14px 14px;padding:22px;min-height:270px;display:grid;place-items:center;border-block:1px solid var(--line)}svg{width:100%;display:block;background:white;box-shadow:0 4px 12px #173b451a;max-height:66vh}svg g[tabindex]{cursor:pointer}svg g[tabindex]:focus{outline:1px solid teal}.stats{padding:12px 16px;font-size:14px;color:var(--green);font-weight:600}
+#msg{background:#eff8f4;border-left:4px solid var(--green);padding:11px 14px;white-space:pre-line;overflow-wrap:anywhere}#msg.err{background:#fcf0eb;color:var(--red);border-color:var(--red)}.wrap{padding:0 16px 16px}.scroll{max-height:235px;overflow:auto}table{width:100%;border-collapse:collapse;text-align:right;white-space:nowrap;font-size:13px}td,th{border-bottom:1px solid #e5eeed;padding:5px 6px}th{background:white;position:sticky;top:0}td:first-child,th:first-child{text-align:left}tr.sel{background:#ecf7f4}td button{border:none;background:none;padding:2px 4px;color:#055e57}#alert{background:#ffeadc;color:#8b371c;padding:10px 3vw}#native{width:100%;margin-top:8px}#help{overflow-wrap:anywhere}summary{cursor:pointer;color:var(--green);font-weight:600}footer{margin:0 3vw 25px;color:#556b71}a{color:var(--green)}
+@media(max-width:1080px){main{grid-template-columns:215px minmax(0,1fr)}aside:last-child{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}aside:last-child .divider{border:0;margin:0;padding:0}aside{padding:12px}}
+@media(max-width:710px){main{display:flex;flex-direction:column;padding:0 12px;margin:12px auto}aside,section{width:100%}aside:last-child{display:block}aside:last-child .divider{margin-top:14px}.canvas{min-height:0;padding:10px}header .spacer{flex-basis:100%;height:0}header{gap:6px}.two{grid-template-columns:repeat(2,minmax(0,1fr))}section{order:-1}.scroll{max-height:142px}}
+:focus-visible{outline:3px solid #168f80;outline-offset:3px}
+header button:focus-visible{outline-color:#a5e6da}
+button:disabled{cursor:not-allowed;opacity:.58}
+#pointInput{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}#pointInput input{padding:6px}#command{width:100%;display:block;overflow-wrap:anywhere;user-select:all;font:13px/1.6 monospace;padding:8px;background:#e9efed;border-radius:4px;margin:7px 0}
+#batch{border:1px solid var(--line);border-radius:7px;background:#f6faf9;padding:9px 12px;margin-bottom:12px}
+#batch label{margin:8px 0 6px}
+#batchNames{display:block;resize:vertical;width:100%;padding:8px;font:14px/1.5 monospace;color:var(--ink);border-radius:5px;border:1px solid #b3c8c7}
+#batchStatus{color:var(--green);overflow-wrap:anywhere}
+#batchStatus.err{color:var(--red)}
+.scroll{scroll-padding-top:36px}
+input[aria-invalid=true],textarea[aria-invalid=true]{border-color:var(--red)!important}
+svg g[tabindex]:focus-visible{outline:1px dashed var(--green)}
+svg g[tabindex]:focus:not(:focus-visible){outline:none}
+#stats{overflow-wrap:anywhere}
+aside:last-child>div{min-width:0}
+@media(max-width:710px){
+ header{gap:8px}button{min-height:40px}input:not([type=checkbox]),#batchNames{font-size:16px}
+ .flex button{min-width:0}.canvas-head{padding:12px}.note{font-size:13px}
+}
+</style></head><body>
+<header><b>科研组图助手</b><small>布局工作台　0.2 · 离线原型</small><span class="spacer"></span>
+<button id="undo">撤销</button><button id="redo">重做</button><button id="load">打开方案</button><input type="file" accept=".json" id="file" hidden style="display:none"><button id="save">保存方案</button></header>
+<div id="alert" role="alert" hidden></div>
+<main>
+<aside><h2>页面与网格 <small> / mm</small></h2>
+<div class="flex"><button id="six">六联图</button><button id="four">四联图</button><button id="two">上下双图</button></div>
+<div class="two" id="page" style="margin-top:12px"></div>
+<h3>页面到轴框的距离</h3><div class="two" id="edge"></div>
+<h3>间距与保护空间</h3><div class="two" id="gap"></div>
+<label style="margin-top:12px"><input type="checkbox" id="auto">自动增加不足的间距和边距</label>
+<div class="divider"><div class="two" id="lock"></div>
+<p class="note">锁定值为 0 时自动等分。锁定后多余空间留在右边和下边。所有尺寸均以成品为准。</p></div>
+<details class="divider" id="sizes"><summary>统一字号实验 · pt</summary>
+<div id="pointInput"><label>刻度<input type="number" min="1" max="100" id="tickPt"></label><label>轴标题<input type="number" min="1" max="100" id="titlePt"></label><label>图例<input type="number" min="1" max="100" id="legendPt"></label></div>
+<p class="note">仅供 Origin 2024b 及以后版本测试。编译本次源码并通过 ofc_check 后，可选用下方命令代替普通合并。两者各新建一页。</p>
+<code id="command" role="status"></code>
+<p class="note">设置随方案保存，示意曲线和文字预留量不会自动变化。需在测试副本核对实际字号与裁切。</p>
+</details></aside>
+<section><div class="canvas-head"><h2 id="title">布局预览</h2><label><input type="checkbox" id="bounds" checked>显示文字预留区</label></div>
+<div class="canvas"><svg id="svg" xmlns="http://www.w3.org/2000/svg" aria-label="模拟绘图区，选择子图可编辑"></svg></div>
+<div class="stats" id="stats"></div>
+<div class="wrap"><div id="msg" role="status"></div>
+<p class="note">曲线为示意，编号用于定位。点击轴框或图名编辑，聚焦轴框后可用方向键切换。下表坐标以页面左上角为原点，单位为 mm。</p>
+<details id="batch"><summary>批量粘贴图窗短名</summary>
+<label for="batchNames">按从左到右、从上到下的顺序粘贴，用换行、空格或逗号分隔。应用后保留各位置的外伸量，请按新图复核。</label>
+<textarea id="batchNames" rows="3" spellcheck="false" autocomplete="off" placeholder="Graph1, Graph2, Graph3" aria-describedby="batchStatus"></textarea>
+<p id="batchStatus" role="status"></p>
+<div class="flex"><button id="batchApply" class="go" disabled>应用全部短名</button><button id="batchReset">填入当前短名</button></div>
+</details>
+<div class="scroll"><table><thead><tr><th>图源 / 位置</th><th>X</th><th>Y</th><th>宽</th><th>高</th></tr></thead><tbody id="tbl"></tbody></table></div>
+<div class="flex divider"><button id="csv">导出坐标 CSV</button><button id="uniform">转换为等间距</button></div>
+<p id="diff" class="note"></p></div></section>
+<aside><div><h2 id="selected">面板</h2>
+<label>Origin 图窗短名<input id="name" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+<p class="note">用英文字母开头，最多 13 位字母或数字。图名不能重复。修改短名保留当前位置的编号。</p>
+<div class="flex"><button id="prev">往前移</button><button id="next">往后移</button></div>
+<h3>文字外伸量 / mm</h3><div class="two" id="out"></div>
+<button style="margin-top:12px;width:100%" id="long">模拟长刻度 22 mm</button>
+<p class="note">外伸量由你估计或测量，包含标题和图例。默认值为演示数据。</p></div>
+<div class="divider"><h2>Origin 验证</h2>
+<p class="note" id="help"></p>
+<button id="source" class="go" style="width:100%">生成 Origin C 验证源码</button><button id="native">导出参数 JSON</button>
+<p class="note">源码未实机验证。仅在测试副本中用 Code Builder 编译，先执行 ofc_check; 检查，确认后执行 ofc_merge;。此页不会访问 Origin。默认仅控制轴框与缩放因子。若要试验统一字号，请参阅包内 native 操作说明。</p></div>
+<div class="divider"><details open><summary>建议试用流程</summary><p class="note">选六联图，点击 (c)，模拟长刻度。关闭自动调整查看冲突。重新开启后可转换为等间距，再导出参数。</p><p class="note">“保存方案”生成可重新打开的 layout.json。“导出参数”生成供原生验证的 grid.json。两者都只含已应用的设置。缩小网格会移除尾部面板。离开前请手动保存。</p><p class="note">离开输入框后可用 Ctrl / ⌘ + Z 撤销，按住 Shift 再按同一组合键重做。</p></details></div>
+</aside></main>
+<footer class="note">本地运算　·　不上传文件　·　不包含实际绘图数据　·　Origin 实机验证待完成</footer>
+<script>
+/*ENGINE*/
+</script>
+<script>
+/*APP*/
+</script></body></html>
