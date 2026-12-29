@@ -6,8 +6,10 @@
   <input type="file" id="mcOfficeFile" hidden accept=".pptx,.docx,.xlsx">
   <span class="mc-spacer"></span>
   <button id="mcUndo">撤销</button><button id="mcRedo">重做</button>
+  <button id="mcNew">新建拼图</button>
   <button id="mcLoad">打开拼图</button><input type="file" id="mcLoadFile" hidden accept=".json">
   <button id="mcSave">保存拼图</button>
+  <button id="mcExportJump" class="go">导出组图 ↓</button>
 </div>
 <div id="mcStatus" role="status" aria-live="polite"></div>
 <div class="mc-grid">
@@ -16,6 +18,11 @@
   <div id="mcPickTemplates" aria-label="版式模板"></div>
   <p class="note" id="mcCurrent"></p>
   <button id="mcArrange" title="使用全部已导入图片，包括候选区，重新生成规则网格">按全部图片排版</button>
+  <div class="flex mc-recipes">
+    <button id="mcOpenRecipe">套用模板</button><input id="mcRecipeFile" type="file" accept=".json" hidden>
+    <button id="mcSaveRecipe">导出模板</button>
+  </div>
+  <p class="note">模板只存版式、样式和裁剪位置，保留本地图片及标题。</p>
   <details id="mcCustom"><summary>自定义跨格布局</summary>
     <p class="note">每行等长，用 A–Z 表示面板，重复字母合并为矩形，点号留空。用换行或 / 分行。</p>
     <textarea rows="3" id="mcPattern" aria-label="自定义布局" spellcheck="false" maxlength="100"></textarea>
@@ -49,8 +56,19 @@
     <p id="mcHint"></p>
     <div id="mcTray" aria-label="图片顺序"></div>
     <p class="note">单击选中，双击替换。可拖入文件、粘贴图片，或拖动缩略图交换位置。缩小版式会将多余图片放入候选区。点「按全部图片排版」可重新纳入候选图片。</p>
+    <details id="mcProof">
+      <summary>印前检查 <span id="mcProofSummary"></span></summary>
+      <p class="note">按成品尺寸和实际可见像素估算有效 DPI。点击编号可选中原图。清晰度提示不影响导出。</p>
+      <div class="mc-check-scroll">
+        <table><thead><tr><th>面板</th><th>有效 DPI</th><th>可见面积</th><th>建议可见像素</th></tr></thead>
+          <tbody id="mcProofRows"></tbody>
+        </table>
+      </div>
+      <button id="mcSaveProof">导出检查报告</button>
+      <p class="note">JSON 报告只含排版与检查数据，省去图片、文件名和标题内容。</p>
+    </details>
     <div class="divider">
-      <h2>导出组图</h2>
+      <h2 id="mcExports" tabindex="-1">导出组图</h2>
       <div class="mc-export"><button class="go" id="mcPptx">PowerPoint · PPTX</button>
         <button id="mcSvg">SVG</button><button id="mcPng">PNG</button>
         <button id="mcCopy">复制图片</button>

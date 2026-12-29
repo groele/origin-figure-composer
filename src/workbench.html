@@ -13,7 +13,10 @@ main{max-width:1590px;margin:20px auto;padding:0 2.5vw;display:grid;grid-templat
 header button:focus-visible{outline-color:#a5e6da}
 button:disabled{cursor:not-allowed;opacity:.58}
 #pointInput{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}#pointInput input{padding:6px}#command{width:100%;display:block;overflow-wrap:anywhere;user-select:all;font:13px/1.6 monospace;padding:8px;background:#e9efed;border-radius:4px;margin:7px 0}
-#batch{border:1px solid var(--line);border-radius:7px;background:#f6faf9;padding:9px 12px;margin-bottom:12px}
+#batch,#bridge{border:1px solid var(--line);border-radius:7px;background:#f6faf9;padding:9px 12px;margin-bottom:12px}
+#bridge code{user-select:all;overflow-wrap:anywhere}
+#bridge .flex{flex-wrap:wrap}
+#bridge summary small{font-weight:400;color:#52706d}
 #batch label{margin:8px 0 6px}
 #batchNames{display:block;resize:vertical;width:100%;padding:8px;font:14px/1.5 monospace;color:var(--ink);border-radius:5px;border:1px solid #b3c8c7}
 #batchStatus{color:var(--green);overflow-wrap:anywhere}
@@ -40,7 +43,7 @@ aside:last-child>div{min-width:0}
 }
 /*COLLAGE_STYLE*/
 </style></head><body>
-<header><b>科研组图助手</b><small>布局工作台　0.4.0 · 离线原型</small>
+<header><b>科研组图助手</b><small>0.5.0-dev · 离线工作台</small>
 <nav id="modeBar" aria-label="工具切换"><button id="tabOrigin" aria-pressed="true">Origin 组图</button><button id="tabCollage" aria-pressed="false">图片拼图与 PPT</button></nav><span class="spacer"></span>
 <button id="undo">撤销</button><button id="redo">重做</button><button id="load">打开方案</button><input type="file" accept=".json" id="file" hidden style="display:none"><button id="save">保存方案</button></header>
 <div id="alert" role="alert" hidden></div>
@@ -91,6 +94,14 @@ aside:last-child>div{min-width:0}
 <textarea id="batchNames" rows="3" spellcheck="false" autocomplete="off" placeholder="Graph1, Graph2, Graph3" aria-describedby="batchStatus"></textarea>
 <p id="batchStatus" role="status"></p>
 <div class="flex"><button id="batchApply" class="go" disabled>应用全部短名</button><button id="batchReset">填入当前短名</button></div>
+</details>
+<details id="bridge">
+<summary>从 Origin 批量取图 <small> Python 实验功能</small></summary>
+<p id="bridgeInfo" class="note"></p>
+<div class="flex"><button id="saveForOrigin" class="go">下载取图方案</button><button id="bridgeScript">下载取图脚本</button></div>
+<p class="note">先核对图窗短名与顺序。将脚本放到固定目录，在 Windows Origin 的测试工程副本中，通过 Script Window 执行下方命令，路径换成实际位置。</p>
+<code>run -pyf "D:\OFC\origin_bridge.py";</code>
+<p class="note">选择 layout.json，脚本会在同一目录生成 origin-collage.json。在「图片拼图与 PPT」中点击「打开拼图」即可导入。保留页面大小、行列和顺序，整页取图后按新网格等比放置。轴框位置与图内字号请在源图中核对。脚本尚待 Windows Origin 实机验证。</p>
 </details>
 <div class="scroll"><table><thead><tr><th>图源 / 位置</th><th>X</th><th>Y</th><th>宽</th><th>高</th></tr></thead><tbody id="tbl"></tbody></table></div>
 <div class="flex divider"><button id="csv">导出坐标 CSV</button><button id="uniform">转换为等间距</button></div>

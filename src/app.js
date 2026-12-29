@@ -172,6 +172,10 @@ function move(d){if(!o.panels[index+d])return;edit(()=>{[o.panels[index],o.panel
 $('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);
 function sync(){
  syncQuickLayout();syncOutButton();
+ const bridgeOK=o.panels.length<=26 && o.width>=26 && o.height>=26;
+ $('saveForOrigin').disabled=!bridgeOK;
+ $('bridgeInfo').textContent=bridgeOK?'将按表格顺序提取 '+o.panels.length+' 张整页 PNG。方案仅含排版参数和图名。':
+   '批量取图上限为 26 张，页面宽高均须至少 26 mm。请调整网格或页面。';
  for(const [g,items] of Object.entries(fields))for(const k of Object.keys(items))$(g+k).value=(g==='out'?o.panels[index]:o)[k];
  $('name').value=o.panels[index].id;$('selected').textContent='面板 ('+label(index)+')　/　'+o.panels.length;
  $('auto').checked=o.auto;$('prev').disabled=!index;$('next').disabled=index===o.panels.length-1;
@@ -255,10 +259,11 @@ $('svg').onkeydown=e=>{
  select(i+delta);$('svg').querySelector('[data-i="'+index+'"]')?.focus();
 };
 function download(name,value,csv=false){
- const blob=new Blob([csv?value:JSON.stringify(value,null,2)],{type:name.endsWith('.c')?'text/plain':csv?'text/csv;charset=utf-8':'application/json'});
+ const blob=new Blob([csv?value:JSON.stringify(value,null,2)],{type:/\.(c|py)$/.test(name)?'text/plain':csv?'text/csv;charset=utf-8':'application/json'});
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
 }
-$('save').onclick=()=>download('layout.json',{format:'OFC-plan-1',plan:o});
+$('saveForOrigin').onclick=$('save').onclick=()=>download('layout.json',{format:'OFC-plan-1',plan:o});
+$('bridgeScript').onclick=()=>download('origin_bridge.py',ORIGIN_BRIDGE,true);
 $('native').onclick=()=>{if(grid)download('grid.json',grid)};
 $('csv').onclick=()=>{if(result.ok)download('frames.csv','panel,graph,x_mm,y_mm,width_mm,height_mm\r\n'+result.frames.map(({id,x,y,w,h},i)=>[label(i),id,x,y,w,h].join(',')).join('\r\n'),true)};
 $('load').onclick=()=>$('file').click();

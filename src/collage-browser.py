@@ -221,7 +221,16 @@ def regression(page, cropped):
         slide = download(page, 'mcPptx')
         assert check_slides(slide, dimensions, caption=CAPTION) == visible
 
-    page.select_option('#mcSize', '180x120')
+    return original
+
+
+def error_recovery(page, original, cropped):
+    # Reopen in a new browser context to test independent project hydration
+    # and keep each workflow below Chromium's rapid-download throttle.
+    page.set_input_files('#mcLoadFile', file_payload('recovered.json', 'application/json',
+                                                     json.dumps(original).encode()))
+    ready(page)
+    expect(page.locator('#mcTray .spare')).to_have_count(1)
     # The first fixture fails parsing, the second fails late after reading
     # valid photos, and the third is a valid PNG over the single-edge limit.
     late = json.loads(json.dumps(original))
@@ -288,7 +297,10 @@ def run():
         restored = download(page, 'mcSvg')
         assert check_svg(restored) == images
         assert CAPTION in ''.join(ET.fromstring(restored).itertext())
-        regression(page, images)
+        original = regression(page, images)
+        page.close()
+        page = open_page()
+        error_recovery(page, original, images)
         page.close()
         for suffix, data in [('pptx', slides), ('docx', media_fixture('word')),
                              ('xlsx', media_fixture('xl'))]:

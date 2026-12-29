@@ -1,0 +1,10 @@
+// Origin Figure Composer. Install the directory under User Files Folder.
+// Assign the sections to separate unused buttons in the User Defined group.
+[Workbench]
+run -pyf "%YOriginFigureComposer\origin_bridge.py" "workbench";
+
+[Capture]
+run -pyf "%YOriginFigureComposer\origin_bridge.py" "capture";
+
+[Collage]
+run -pyf "%YOriginFigureComposer\origin_bridge.py" "collage";

@@ -1,10 +1,17 @@
-# 科研组图助手 0.4.0
+# 科研组图助手 0.5.0-dev
 
 **Origin Figure Composer** 可以按毫米规划 Origin 坐标轴框，也可以把来自不同软件的图片拼成一张科研图，导出可继续排版的 PowerPoint 幻灯片。
 
-从 [最新发布页](https://github.com/groele/origin-figure-composer/releases/latest) 下载 Source code (zip)，解压并用新版桌面 Chrome 或 Edge 打开 **Workbench.html**。只保留这一个 HTML 文件也能离线使用。无需安装 Office 或 Origin 即可拼图。Origin 原生部分提供实验性源码，尚无可安装的 OPX。
+这是开发预览。用新版桌面 Chrome 或 Edge 打开本目录的 **Workbench.html** 即可离线拼图，无需 Office 或 Origin。当前 [公开稳定版 v0.4.0](https://github.com/groele/origin-figure-composer/releases/tag/v0.4.0) 不含本次新增的工具栏、版式模板和印前检查。
 
-[原生操作说明](native/README.md) · [总体设计](Origin-Figure-Design.md) · [测试结果](TESTS.md) · [变更记录](CHANGELOG.md)
+[工具栏安装与验收](native/INSTALL.md) · [模块和扩展计划](CORE.md) · [Origin C 试验](native/README.md) · [测试结果](TESTS.md) · [原始设计](Origin-Figure-Design.md)
+
+## 快速开始
+
+- **从 Origin 取图**。用「Origin 组图」设置行列和图窗短名，在「从 Origin 批量取图」下载 layout.json。用工具栏 Capture 选择该方案。回到「图片拼图与 PPT」，点击「打开拼图」载入生成的 origin-collage.json。取图按短名取整页 PNG，保留纸张、行列和顺序，使用新的等距图片网格。原生工具处于试用阶段，尚待 Windows Origin 实机验证，不含 OPX。
+- **复用版式**。点「导出模板」，以后在另一个项目点「套用模板」。版式会调整页面、适配方式、裁剪位置、编号、字号等，本地图片和标题按原顺序保留。模板较大时会重新纳入候选区，请复核。新建和套用都支持撤销。
+- **检查成品**。展开「印前检查」，查看每张图的实际有效 DPI、可见比例和建议可见像素。点击面板编号定位，再按需调整尺寸或更换高分辨率原图。目标 DPI 跟随 PNG 选项，低于目标时会提示，仍可导出。
+- **导出汇报文件**。选择 PowerPoint 16∶9 或 4∶3，点击「导出组图」定位按钮，再选择 PPTX。原图的图内文字仍是像素，自动编号和手填标题可作为独立文本框编辑。
 
 ## 图片拼图与 PPT
 
@@ -52,6 +59,9 @@ Origin-Figure-Design.html 提供可互动的设计说明，Origin-Figure-Design.
 
 | 文件 | 用途 |
 |---|---|
+| origin-collage.json | Origin 取图结果，使用与拼图工程相同的格式，含完整图及图名 |
+| figure-recipe.json | OFC-recipe-1 模板，含可见面板的适配规则和焦点，不含图像、文件名或标题文本 |
+| figure-proof.json | OFC-proof-1 检查报告，含逐面板几何、字号、清晰度与裁剪比例 |
 | collage.json | 独立的 OFC-collage-1 图片拼图方案，含全部原图和候选区 |
 | layout.json | 保存和重新打开 Origin 规划方案，保留各面板外伸量和字号偏好 |
 | grid.json | 供原生代码生成器使用的规则网格，不包含字号或实际研究数据 |
@@ -62,13 +72,16 @@ Origin-Figure-Design.html 提供可互动的设计说明，Origin-Figure-Design.
 
 ## 开发与复测
 
-在解压后的 OriginFigure 目录中执行。工作台的组成文件位于 src，Python 构建脚本会重建 Workbench.html，编辑时以 src 下的文件、native/FigureGrid.c 及 vendor 下的依赖和许可为准。
+在解压后的 OriginFigure 目录中执行。工作台的组成文件位于 src，Python 构建脚本会重建 Workbench.html，编辑时以 src 下的文件、native 下的源码及 vendor 下的依赖和许可为准。
 
 ~~~text
 python src/work.py
 python src/work.py --check
 python -B src/verify.py
 python -B src/verify.py --browser
+python -B src/verify.py --all
+python -B src/benchmark.py
+python -B src/plugin.py --output OriginFigureComposer.zip
 ~~~
 
-推荐 Node.js 20 及以上版本与 Python 3.12。默认检查不需要网络，包含构建一致性、布局、图片头、Office 媒体、PNG 与原生代码生成器测试。加上 `--browser` 运行两套工作台和设计页的离线回归，需 Python Playwright 和 Chromium，可用 OFC_CHROMIUM 指定可执行文件。第三方应用互操作测试及实机验证范围见 [TESTS.md](TESTS.md)。以上检查都不会启动 Origin。
+推荐 Node.js 20 及以上版本与 Python 3.12。默认检查不需要网络，包含构建一致性、布局、图片头、Office 媒体、PNG 与原生代码生成器测试。加上 `--browser` 运行两套工作台和设计页的离线回归，需 Python Playwright 和 Chromium，可用 OFC_CHROMIUM 指定可执行文件。使用 `--all` 会额外启动 LibreOffice 和 Inkscape 做互操作验证。基准脚本输出 JSON，工具栏打包命令须指定新的目标文件。第三方应用依赖与实机验证范围见 [TESTS.md](TESTS.md)。以上检查都不会启动 Origin。

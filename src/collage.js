@@ -12,7 +12,9 @@
     labels:'lower',pt:10,theme:'light',dpi:300,slots:[blank(),blank(),blank()]
   });
   let state=initial(), selected=0, undo=[], redo=[], busy=false, dragging=null;
-  const pool=new Set();
+  const pool=new Set(), rasters=RasterCache.create();
+  const preview=FigurePreview.mount(view);
+  let rendered=null, proof=null, trayKeys=[], highlighted=-1;
   const num = n=>Number(n.toFixed(3));
   const escape = s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
   const validText = s=>typeof s==='string' && s.length<=60 && !/[\x00-\x1f\ufffe\uffff]/.test(s);
@@ -34,7 +36,7 @@
        .flatMap(s=>s.slots.map(v=>v.photo)).filter(Boolean));
     for(const photo of pool)if(!live.has(photo)){
       URL.revokeObjectURL(photo.url);
-      pool.delete(photo);
+      rasters.remove(photo);pool.delete(photo);
     }
   }
   function trim() {
@@ -54,6 +56,11 @@
       if(state.slots.length>26 || size()>maxBytes)err('每个方案最多 26 张图，原图合计最多 32 MiB。');
       if(pixels(state)>96000000)err('原图像素总量超过 9600 万，请降低输入图片分辨率。');
       while(state.slots.length<layout.frames.length)state.slots.push(blank());
+      // Empty cells are meaningful inside the layout. Outside it, retain
+      // only actual candidates, including those carrying just a caption.
+      const active=current();
+      state.slots=state.slots.filter((slot,i)=>i<layout.frames.length||slot.photo||slot.caption);
+      if(active&&state.slots.includes(active))selected=state.slots.indexOf(active);
       selected=Math.min(state.slots.length-1,Math.max(0,selected));
     } catch(e) {
       ({state,selected}=before); clean(); render(); say(e.message,true);return;
@@ -70,12 +77,16 @@
     document.body.classList.toggle('isCollage',collage);
     document.getElementById('tabCollage').setAttribute('aria-pressed',String(collage));
     document.getElementById('tabOrigin').setAttribute('aria-pressed',String(!collage));
-    if(collage)render();
+    if(collage&&!rendered)render();
   }
   document.getElementById('tabCollage').onclick=()=>switchMode(true);
   document.getElementById('tabOrigin').onclick=()=>switchMode(false);
   get('Undo').onclick=()=>rewind(undo,redo);
   get('Redo').onclick=()=>rewind(redo,undo);
+  get('ExportJump').onclick=()=>{
+    get('Exports').focus({preventScroll:true});
+    get('Exports').scrollIntoView({block:'center'});
+  };
   document.addEventListener('keydown',e=>{
     if(root.hidden||busy||e.isComposing||e.target.closest('input,textarea,select,[contenteditable]'))return;
     if(e.ctrlKey||e.metaKey){
@@ -144,7 +155,7 @@
   get('ApplyFit').onclick=()=>edit(()=>state.slots.forEach(s=>s.fit=current().fit),'适配方式已应用，包含候选区图片。');
   function choose(i,focus=false) {
     if(i<0||i>=state.slots.length||busy)return;
-    selected=i;render(true);
+    if(selected!==i){selected=i;showSelection()}
     if(focus)view.querySelector('[data-panel="'+i+'"]')?.focus();
   }
   function swap(i,j) {
@@ -210,14 +221,15 @@
         photos.push(item);
       }
       const capacity=Mosaic.plan(state).frames.length;
-      const keepSpare=state.slots.slice(capacity).some(s=>s.photo);
+      const keepSpare=state.slots.length>capacity;
       edit(()=>{
         let first;
         for(const photo of photos){
-          let i=replace?selected:state.slots.findIndex(s=>!s.photo);
+          let i=replace?selected:state.slots.findIndex((s,k)=>k<capacity&&!s.photo);
           if(i<0){i=state.slots.length;state.slots.push(blank())}
           if(first===undefined)first=i;
-          state.slots[i]={...state.slots[i],photo,x:50,y:50};
+          const slot=state.slots[i];
+          state.slots[i]=slot.photo?{...slot,photo,x:50,y:50}:{...slot,photo};
         }
         selected=first;
         if(!replace&&!keepSpare&&count>capacity)state.pattern=autoGrid(count);
@@ -240,11 +252,43 @@
     if(dragging!==null)swap(dragging,idx(e));else importFiles(e.dataTransfer.files);
     dragging=null;
   };
+  const downloads=new Map();
+  function releaseDownload(url){
+    clearTimeout(downloads.get(url));
+    URL.revokeObjectURL(url);
+    downloads.delete(url);
+  }
   function saveAs(name,blob){
     const url=URL.createObjectURL(blob),a=document.createElement('a');
     a.download=name;a.href=url;a.click();
-    setTimeout(()=>URL.revokeObjectURL(url),30000);
+    // Give the browser time to start saving without pinning every prior export.
+    downloads.set(url,setTimeout(()=>releaseDownload(url),10000));
+    if(downloads.size>3)releaseDownload(downloads.keys().next().value);
   }
+  get('New').onclick=()=>edit(()=>{
+    state=initial();selected=0;
+  },'已新建空白拼图，可撤销恢复上一份。');
+  get('SaveRecipe').onclick=()=>run('正在生成模板…',async()=>{
+    const data=FigureRecipe.create(state);
+    saveAs('figure-recipe.json',new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+    say('已导出纯版式模板，省去原图、文件名、标题和候选区。');
+  });
+  get('OpenRecipe').onclick=()=>get('RecipeFile').click();
+  get('RecipeFile').onchange=e=>{
+    const file=e.target.files[0];e.target.value='';
+    if(!file)return;
+    run('正在检查模板…',async()=>{
+      if(file.size>32768)err('版式模板超过 32 KiB。请检查是否误选了拼图工程。');
+      let recipe;
+      try{recipe=JSON.parse(await file.text())}catch{err('模板无效，原拼图保持不变。')}
+      const next=FigureRecipe.apply(recipe,state);
+      edit(()=>{state=next;selected=0},'已套用版式，保留图片顺序和本地标题。请核对候选图片与裁剪位置。');
+    });
+  };
+  get('SaveProof').onclick=()=>{
+    saveAs('figure-proof.json',new Blob([JSON.stringify(proof,null,2)],{type:'application/json'}));
+    say('已导出本次检查数据，未记录图片、文件名或标题内容。');
+  };
   get('Save').onclick=()=>run('正在打包图片…',async()=>{
     const slots=[];
     for(const {photo,...rest} of state.slots)
@@ -290,118 +334,98 @@
 
   // A single set of millimetre coordinates drives the preview, SVG and slide.
   const metrics=document.createElement('canvas').getContext('2d');
+  const measurements=new Map();
   function textWidth(text,bold=false){
-    metrics.font=(bold?'bold ':'')+'100px Arial, sans-serif';
-    return metrics.measureText(text).width/100*state.pt*mm;
+    const key=(bold?'b':'r')+text;
+    let width=measurements.get(key);
+    if(width===undefined){
+      metrics.font=(bold?'bold ':'')+'100px Arial, sans-serif';
+      width=metrics.measureText(text).width/100;
+      if(measurements.size>=256)measurements.clear();
+      measurements.set(key,width);
+    }
+    return width*state.pt*mm;
   }
-  function scene(){
-    const plan=Mosaic.plan(state);
-    const issues=[...plan.errors], labels=state.labels;
-    const line=state.pt*mm*1.55;
-    const showLine=labels!=='none'||state.slots.slice(0,plan.frames.length).some(s=>s.caption);
-    const frames=plan.frames.map((f,i)=>{
-      const slot=state.slots[i],photo=slot.photo;
-      const letter=String.fromCharCode(65+i);
-      const tag=({lower:'('+letter.toLowerCase()+')',upper:letter,number:String(i+1),none:''})[labels];
-      const offset=tag?textWidth(tag,true)+state.pt*mm*.8:0;
-      const h=f.h-(showLine?line:0);
-      if(h<.5||offset+textWidth(slot.caption)*1.05>f.w)
-        issues.push('面板 '+f.id+' 空间不足，请缩短标题、减小字号或放大版面。');
-      const area={x:f.x,y:f.y+(showLine?line:0),w:f.w,h:Math.max(.1,h)};
-      let box=null,source=null;
-      if(photo){
-        const scale=(slot.fit==='contain'?Math.min:Math.max)(area.w/photo.w,area.h/photo.h);
-        const w=Math.min(photo.w*scale,area.w),hh=Math.min(photo.h*scale,area.h);
-        box={x:area.x+(area.w-w)/2,y:area.y+(area.h-hh)/2,w,h:hh};
-        const sw=Math.min(photo.w,w/scale),sh=Math.min(photo.h,hh/scale);
-        source={x:(photo.w-sw)*slot.x/100,y:(photo.h-sh)*slot.y/100,w:sw,h:sh};
-      }
-      return {...f,tag,offset,slot,area,box,source};
-    });
-    const missing=frames.filter(f=>!f.box).length;
-    return {frames,missing,issues,line,fg:state.theme==='dark'?'#ffffff':'#192d39',
-            bg:state.theme==='dark'?'#162e3a':state.theme==='light'?'#ffffff':'transparent'};
-  }
+  function scene(){return FigureScene.compose(state,textWidth)}
   function attrs({x,y,w,h}){
     return 'x="'+num(x)+'" y="'+num(y)+'" width="'+num(w)+'" height="'+num(h)+'"';
   }
-  function drawScene(s,prepared=null) {
-    const preview=!prepared;
+  function drawScene(s,prepared) {
     const out=['<rect width="100%" height="100%" fill="'+s.bg+'"/>'];
     for(const [i,f] of s.frames.entries()){
-      const {area,box,slot,source}=f;
-      out.push(preview?'<g role="button" tabindex="0" aria-label="面板 '+f.id+'" data-panel="'+i+'">':'<g>');
-      if(preview)out.push('<rect '+attrs(f)+' fill="transparent"/>');
+      out.push('<g>');
       const baseline=f.y+state.pt*mm*1.07;
       const textStyle=' y="'+num(baseline)+'" fill="'+s.fg+'" font-family="Arial,sans-serif" font-size="'+num(state.pt*mm)+'"';
       if(f.tag)out.push('<text x="'+num(f.x)+'"'+textStyle+' font-weight="bold">'+f.tag+'</text>');
-      if(slot.caption)out.push('<text x="'+num(f.x+f.offset)+'"'+textStyle+'>'+escape(slot.caption)+'</text>');
-      if(!box){
-        if(preview){
-          const fs=Math.min(5,area.w*.22,area.h*.28);
-          out.push('<rect class="mc-blank" '+attrs(area)+' fill="#f2f5f6" stroke="#c2cecf" stroke-width=".24" stroke-dasharray="1 1"/>',
-              '<text x="'+num(area.x+area.w/2)+'" y="'+num(area.y+area.h/2+fs*.32)+'" fill="#537670" text-anchor="middle" font-size="'+fs+'">＋ '+f.id+'</text>');
-        }
-      }else if(preview){
-        const scale=box.w/source.w;
-        const full={x:box.x-source.x*scale,y:box.y-source.y*scale,w:slot.photo.w*scale,h:slot.photo.h*scale};
-        out.push('<clipPath id="mcClip'+i+'"><rect '+attrs(box)+'/></clipPath>',
-          '<image '+attrs(full)+' clip-path="url(#mcClip'+i+')" preserveAspectRatio="none" href="'+slot.photo.url+'"/>');
-      }else{
-        out.push('<image '+attrs(box)+' preserveAspectRatio="none" xlink:href="'+prepared[i]+'"/>');
-      }
-      if(preview)out.push('<rect class="mc-outline" '+attrs(f)+' fill="none" stroke="#099582" stroke-width="2" vector-effect="non-scaling-stroke"/>');
-      out.push('</g>');
+      if(f.slot.caption)out.push('<text x="'+num(f.x+f.offset)+'"'+textStyle+'>'+escape(f.slot.caption)+'</text>');
+      out.push('<image '+attrs(f.box)+' preserveAspectRatio="none" xlink:href="'+prepared[i]+'"/></g>');
     }
-    if(preview)return out.join('');
     return '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="'+state.width+'mm" height="'+state.height+'mm" viewBox="0 0 '+state.width+' '+state.height+'">'+out.join('')+'</svg>';
   }
-  function render(selectionOnly=false) {
-    const s=scene(),n=s.frames.length,item=current();
-    // Keep image nodes and focus stable while moving between panels.
-    if(!selectionOnly){
-      view.setAttribute('viewBox','0 0 '+state.width+' '+state.height);
-      view.style.aspectRatio=state.width+'/'+state.height;
-      view.style.background=state.theme==='clear'?'#fafafa':'white';
-      view.innerHTML=drawScene(s);
-    }
-    for(const g of view.querySelectorAll('[data-panel]'))
-      g.setAttribute('aria-pressed',String(Number(g.dataset.panel)===selected));
-    for(const b of get('PickTemplates').children)b.setAttribute('aria-pressed',String(b.dataset.pattern===state.pattern));
-    const pattern=Mosaic.templates.find(t=>t.pattern===state.pattern);
-    get('Current').textContent=(pattern?.name||'自定义布局')+'　·　'+n+' 个面板';
-    get('Arrange').disabled=!state.slots.some(s=>s.photo);
-    if(!selectionOnly)get('Pattern').value=state.pattern;
-    get('Count').textContent=state.width+' × '+state.height+' mm　已放入 '+(n-s.missing)+' / '+n+' 张';
-    for(const k of [...Object.keys(limits),'dpi','theme','labels'])get(upper(k)).value=state[k];
-    const sizeId=state.width+'x'+state.height;
-    get('Size').value=[...get('Size').options].some(v=>v.value===sizeId)?sizeId:'';
+  function updateProofRows(){
+    if(!proof||!get('Proof').open)return;
+    get('ProofRows').innerHTML=proof.panels.map((p,i)=>{
+      const size=p.requiredPx;
+      const visible=p.cropped?(p.visiblePercent>99.9?'>99.9%':p.visiblePercent.toFixed(1)+'%'):'100%';
+      return '<tr><td><button data-index="'+i+'" aria-pressed="'+(i===selected)+'">'+p.id+'</button></td>'+
+        (p.missing?'<td colspan="3">待填入</td>':'<td data-low="'+p.lowDpi+'">'+Math.floor(p.dpi)+(p.lowDpi?' · 偏低':'')+
+         '</td><td>'+visible+'</td><td>'+size.w+' × '+size.h+'</td>')+'</tr>';
+    }).join('');
+  }
+  get('Proof').ontoggle=updateProofRows;
+  get('ProofRows').onclick=e=>{
+    const b=e.target.closest('button[data-index]');
+    if(b)choose(Number(b.dataset.index),true);
+  };
+  function mark(i,active){
+    if(i<0)return;
+    const selector='[data-panel="'+i+'"]';
+    for(const node of [view.querySelector(selector),get('Tray').querySelector(selector),
+                       get('ProofRows').querySelector('[data-index="'+i+'"]')])
+      if(node)node.setAttribute('aria-pressed',String(active));
+  }
+  function showSelection(){
+    const item=current(), n=rendered.frames.length;
+    mark(highlighted,false);mark(selected,true);highlighted=selected;
     for(const k of ['caption','fit','x','y'])get(upper(k)).value=item[k];
     get('Focus').hidden=item.fit!=='cover';
-    const spareIndex=state.slots.slice(n,selected).filter(s=>s.photo).length+1;
-    get('Selected').textContent=selected<n?'面板 '+s.frames[selected].id:'候选位 '+spareIndex;
+    get('Selected').textContent=selected<n?'面板 '+rendered.frames[selected].id:'候选位 '+(selected-n+1);
     get('Back').disabled=!selected;
     get('Next').disabled=selected===state.slots.length-1;
     get('Remove').disabled=!item.photo&&!item.caption;
     get('Replace').textContent=item.photo?'替换图片':'选择图片';
-    const dpiHere=selected<n&&item.photo?Math.floor(s.frames[selected].source.w/s.frames[selected].box.w*25.4):null;
+    const dpiHere=proof.panels[selected]?.dpi;
     get('ImageInfo').textContent=item.photo?item.photo.name+' · '+item.photo.w+' × '+item.photo.h+' px'+
-      (dpiHere!==null?' · 约 '+dpiHere+' DPI':''):'支持 PNG、JPEG、WebP 图片。';
+      (dpiHere!=null?' · 约 '+Math.floor(dpiHere)+' DPI':''):'支持 PNG、JPEG、WebP 图片。';
+  }
+  function render() {
+    const s=scene(),n=s.frames.length;
+    rendered=s;
+    proof=FigureProof.inspect(state,s);
+    preview.render(s,state);
+    for(const b of get('PickTemplates').children)b.setAttribute('aria-pressed',String(b.dataset.pattern===state.pattern));
+    const pattern=Mosaic.templates.find(t=>t.pattern===state.pattern);
+    get('Current').textContent=(pattern?.name||'自定义布局')+'　·　'+n+' 个面板';
+    get('Arrange').disabled=!state.slots.some(s=>s.photo);
+    get('Pattern').value=state.pattern;
+    get('Count').textContent=state.width+' × '+state.height+' mm　已放入 '+(n-s.missing)+' / '+n+' 张';
+    for(const k of [...Object.keys(limits),'dpi','theme','labels'])get(upper(k)).value=state[k];
+    const sizeId=state.width+'x'+state.height;
+    get('Size').value=[...get('Size').options].some(v=>v.value===sizeId)?sizeId:'';
     get('Undo').disabled=!undo.length;get('Redo').disabled=!redo.length;
     const tray=get('Tray');
-    if(!selectionOnly)tray.replaceChildren();
+    const keys=state.slots.map((slot,i)=>(s.frames[i]?.id||'-')+':'+(slot.photo?.url||''));
+    const changed=keys.length!==trayKeys.length||keys.some((key,i)=>key!==trayKeys[i]);
+    if(changed)tray.replaceChildren();
+    trayKeys=keys;
     let spare=0;
     state.slots.forEach((slot,i)=>{
-      if(!slot.photo&&i>=n)return;
-      if(selectionOnly){
-        tray.querySelector('[data-panel="'+i+'"]').setAttribute('aria-pressed',String(i===selected));
-        if(i>=n)spare++;
-        return;
-      }
+      if(i>=n)spare++;
+      if(!changed)return;
       const button=document.createElement('button');
       button.dataset.panel=i;
       button.setAttribute('aria-pressed',String(i===selected));
-      button.textContent=i<n?s.frames[i].id:'候选 '+(++spare);
+      button.textContent=i<n?s.frames[i].id:'候选 '+spare+(slot.photo?'':' · 仅标题');
       if(i>=n)button.className='spare';
       if(slot.photo){
         const img=new Image();img.draggable=false;img.src=slot.photo.url;img.alt='';
@@ -415,9 +439,14 @@
     });
     const disabled=s.missing>0||s.issues.length>0;
     get('Hint').classList.toggle('problem',!!s.issues.length);
-    const cropped=s.frames.filter(f=>f.slot.photo&&f.slot.fit==='cover').length;
+    const {cropped,lowDpi,placed}=proof.summary;
+    get('Proof').classList.toggle('caution',lowDpi>0);
+    get('ProofSummary').textContent=placed?
+      (lowDpi?lowDpi+' 张低于 '+state.dpi+' DPI':'已放入的图片均达到 '+state.dpi+' DPI'):'等待图片';
+    updateProofRows();
+    showSelection();
     get('Hint').textContent=(s.issues[0]||(s.missing?'还需 '+s.missing+' 张图，可双击空位填入。':'版式已填满。'))+
-      (spare?' 候选区 '+spare+' 张不会导出。':'')+(cropped?' '+cropped+' 张使用裁剪，请检查刻度和比例尺。':'');
+      (spare?' 候选区 '+spare+' 项不会导出。':'')+(cropped?' '+cropped+' 张使用裁剪，请检查刻度和比例尺。':'');
     for(const k of ['Png','Copy','Svg','Pptx'])get(k).disabled=disabled;
     get('Metrics').classList.remove('problem');
     try{
@@ -465,14 +494,11 @@
     return deck.write({outputType:'blob',compression:true});
   }
   async function output(kind){
-    const s=scene(),images=[];
+    const s=scene();
     if(s.issues.length||s.missing)err('请先填满当前版式并解决排版提示。');
-    let bytes=0;
-    for(const f of s.frames){
-      const uri=await prepare(f);
-      if((bytes+=uri.length)>120*1024**2)err('图片展开后过大，请减少图片或降低输入分辨率。');
-      images.push(uri);
-    }
+    const images=await rasters.prepare(s.frames,prepare,(done,total)=>{
+      if(done===total||done%4===0)say('正在准备图片 '+done+' / '+total+'…');
+    });
     if(kind==='Pptx')return pptx(s,images);
     const svg=drawScene(s,images);
     if(kind==='Svg')return new Blob([svg],{type:'image/svg+xml;charset=utf-8'});

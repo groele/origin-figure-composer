@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Add a preview Origin toolbar kit. Export named graph pages from embedded Python into an offline collage without replacing existing projects. Windows host validation remains pending.
+- Add reusable layout recipes and per-panel print checks. Both formats omit source images, filenames and caption text.
+- Reuse SVG preview nodes and cached visible crops. Bound concurrent encoding and retained download URLs. Keep caption-only candidates out of shared exports when importing extra images.
+- Add a reproducible benchmark, toolbar packaging checks and offline tests from a simulated Origin project to an editable PowerPoint slide. Existing plan, collage and native grid formats remain compatible.
+
 ## v0.4.0 - 2026-12-29
 
 ### Highlights

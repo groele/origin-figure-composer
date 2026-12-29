@@ -20,8 +20,9 @@ def build():
     if count != 1 or template.count("/*GRID_VALUES*/") != 1:
         raise ValueError("Expected one marked grid template in FigureGrid.c")
     code = json.dumps(template).replace("<", r"\u003c")
+    bridge = json.dumps(read("native/origin_bridge.py")).replace("<", r"\u003c")
     parts = {"ENGINE": read("src/engine.js"),
-             "APP": "const C_TEMPLATE=" + code + ";\n" + read("src/app.js")}
+             "APP": f"const C_TEMPLATE={code};\nconst ORIGIN_BRIDGE={bridge};\n" + read("src/app.js")}
     notices = read("vendor/NOTICES.txt")
     if "*/" in notices:
         raise ValueError("Invalid vendor notice")
@@ -31,7 +32,8 @@ def build():
         raise ValueError("PowerPoint bundle differs from vendor/NOTICES.txt")
     parts["OFFICE_VENDOR"] = "/*\n" + notices + "\n*/\n" + bundle
     parts["COLLAGE_TOOLS"] = "\n".join(read("src/" + name + ".js") for name in
-                                          ("mosaic", "image-header", "office-media", "mosaic-export", "collage"))
+                                          ("mosaic", "image-header", "office-media", "mosaic-export",
+                                           "figure-scene", "figure-preview", "recipe", "proof", "raster-cache", "collage"))
     parts["COLLAGE_STYLE"] = read("src/collage.css")
     page = read("src/workbench.html")
     if page.count("<!--COLLAGE_BODY-->") != 1:

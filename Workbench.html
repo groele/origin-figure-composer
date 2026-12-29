@@ -13,7 +13,10 @@ main{max-width:1590px;margin:20px auto;padding:0 2.5vw;display:grid;grid-templat
 header button:focus-visible{outline-color:#a5e6da}
 button:disabled{cursor:not-allowed;opacity:.58}
 #pointInput{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}#pointInput input{padding:6px}#command{width:100%;display:block;overflow-wrap:anywhere;user-select:all;font:13px/1.6 monospace;padding:8px;background:#e9efed;border-radius:4px;margin:7px 0}
-#batch{border:1px solid var(--line);border-radius:7px;background:#f6faf9;padding:9px 12px;margin-bottom:12px}
+#batch,#bridge{border:1px solid var(--line);border-radius:7px;background:#f6faf9;padding:9px 12px;margin-bottom:12px}
+#bridge code{user-select:all;overflow-wrap:anywhere}
+#bridge .flex{flex-wrap:wrap}
+#bridge summary small{font-weight:400;color:#52706d}
 #batch label{margin:8px 0 6px}
 #batchNames{display:block;resize:vertical;width:100%;padding:8px;font:14px/1.5 monospace;color:var(--ink);border-radius:5px;border:1px solid #b3c8c7}
 #batchStatus{color:var(--green);overflow-wrap:anywhere}
@@ -47,6 +50,18 @@ body.isCollage>main,body.isCollage>#alert,body.isCollage header>button{display:n
 .mc-bar,.mc-top,.mc-export{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 .mc-spacer{flex:1}
 .mc-bar{margin-bottom:12px}
+.mc-recipes{margin-top:9px}
+.mc-recipes button{padding-inline:4px}
+#mcArrange{width:100%}
+#mcProof{padding:10px 12px;background:#f5faf8;border:1px solid #cfe2dc;border-radius:7px}
+#mcProofSummary{margin-left:6px;font-size:13px;font-weight:400}
+#mcProof.caution{background:#fff9ef;border-color:#ecd9b4}
+#mcProof.caution summary,#mcProof [data-low=true]{color:#92460f}
+#mcProofRows button{padding:3px 10px;font-size:13px}
+#mcProofRows button[aria-pressed=true]{background:var(--green);color:#fff}
+.mc-check-scroll{overflow:auto;max-height:240px;margin:8px 0 12px}
+#mcProof table{width:100%;font-size:13px;white-space:nowrap}
+#mcProof td,#mcProof th{padding:5px 8px}
 #mcStatus{background:#e2f1ec;color:#205349;border-radius:6px;padding:10px 14px;margin-bottom:14px;overflow-wrap:anywhere}
 #mcStatus.problem{background:#fff1e7;color:#943b20}
 .mc-grid{display:grid;grid-template-columns:256px minmax(0,1fr) 244px;gap:16px;align-items:start}
@@ -86,7 +101,7 @@ body.isCollage footer{display:none}
 @media(max-width:730px){.mc-grid{display:flex;flex-direction:column}.mc-pane,.mc-pane:last-child{width:100%;display:block}.mc-pane:last-child .divider{margin-top:14px}.mc-center{order:-1}#mcDrop{padding:10px;min-height:165px}#mcPickTemplates{grid-template-columns:repeat(5,1fr)}.mc-bar .mc-spacer{display:none}.mc-bar button{flex:auto}.mc-export button{flex:auto}#modeBar{order:2;width:100%}#modeBar button{flex:auto}}
 
 </style></head><body>
-<header><b>科研组图助手</b><small>布局工作台　0.4.0 · 离线原型</small>
+<header><b>科研组图助手</b><small>0.5.0-dev · 离线工作台</small>
 <nav id="modeBar" aria-label="工具切换"><button id="tabOrigin" aria-pressed="true">Origin 组图</button><button id="tabCollage" aria-pressed="false">图片拼图与 PPT</button></nav><span class="spacer"></span>
 <button id="undo">撤销</button><button id="redo">重做</button><button id="load">打开方案</button><input type="file" accept=".json" id="file" hidden style="display:none"><button id="save">保存方案</button></header>
 <div id="alert" role="alert" hidden></div>
@@ -138,6 +153,14 @@ body.isCollage footer{display:none}
 <p id="batchStatus" role="status"></p>
 <div class="flex"><button id="batchApply" class="go" disabled>应用全部短名</button><button id="batchReset">填入当前短名</button></div>
 </details>
+<details id="bridge">
+<summary>从 Origin 批量取图 <small> Python 实验功能</small></summary>
+<p id="bridgeInfo" class="note"></p>
+<div class="flex"><button id="saveForOrigin" class="go">下载取图方案</button><button id="bridgeScript">下载取图脚本</button></div>
+<p class="note">先核对图窗短名与顺序。将脚本放到固定目录，在 Windows Origin 的测试工程副本中，通过 Script Window 执行下方命令，路径换成实际位置。</p>
+<code>run -pyf "D:\OFC\origin_bridge.py";</code>
+<p class="note">选择 layout.json，脚本会在同一目录生成 origin-collage.json。在「图片拼图与 PPT」中点击「打开拼图」即可导入。保留页面大小、行列和顺序，整页取图后按新网格等比放置。轴框位置与图内字号请在源图中核对。脚本尚待 Windows Origin 实机验证。</p>
+</details>
 <div class="scroll"><table><thead><tr><th>图源 / 位置</th><th>X</th><th>Y</th><th>宽</th><th>高</th></tr></thead><tbody id="tbl"></tbody></table></div>
 <div class="flex divider"><button id="csv">导出坐标 CSV</button><button id="uniform">转换为等间距</button></div>
 <p id="diff" class="note"></p></div></section>
@@ -164,8 +187,10 @@ body.isCollage footer{display:none}
   <input type="file" id="mcOfficeFile" hidden accept=".pptx,.docx,.xlsx">
   <span class="mc-spacer"></span>
   <button id="mcUndo">撤销</button><button id="mcRedo">重做</button>
+  <button id="mcNew">新建拼图</button>
   <button id="mcLoad">打开拼图</button><input type="file" id="mcLoadFile" hidden accept=".json">
   <button id="mcSave">保存拼图</button>
+  <button id="mcExportJump" class="go">导出组图 ↓</button>
 </div>
 <div id="mcStatus" role="status" aria-live="polite"></div>
 <div class="mc-grid">
@@ -174,6 +199,11 @@ body.isCollage footer{display:none}
   <div id="mcPickTemplates" aria-label="版式模板"></div>
   <p class="note" id="mcCurrent"></p>
   <button id="mcArrange" title="使用全部已导入图片，包括候选区，重新生成规则网格">按全部图片排版</button>
+  <div class="flex mc-recipes">
+    <button id="mcOpenRecipe">套用模板</button><input id="mcRecipeFile" type="file" accept=".json" hidden>
+    <button id="mcSaveRecipe">导出模板</button>
+  </div>
+  <p class="note">模板只存版式、样式和裁剪位置，保留本地图片及标题。</p>
   <details id="mcCustom"><summary>自定义跨格布局</summary>
     <p class="note">每行等长，用 A–Z 表示面板，重复字母合并为矩形，点号留空。用换行或 / 分行。</p>
     <textarea rows="3" id="mcPattern" aria-label="自定义布局" spellcheck="false" maxlength="100"></textarea>
@@ -207,8 +237,19 @@ body.isCollage footer{display:none}
     <p id="mcHint"></p>
     <div id="mcTray" aria-label="图片顺序"></div>
     <p class="note">单击选中，双击替换。可拖入文件、粘贴图片，或拖动缩略图交换位置。缩小版式会将多余图片放入候选区。点「按全部图片排版」可重新纳入候选图片。</p>
+    <details id="mcProof">
+      <summary>印前检查 <span id="mcProofSummary"></span></summary>
+      <p class="note">按成品尺寸和实际可见像素估算有效 DPI。点击编号可选中原图。清晰度提示不影响导出。</p>
+      <div class="mc-check-scroll">
+        <table><thead><tr><th>面板</th><th>有效 DPI</th><th>可见面积</th><th>建议可见像素</th></tr></thead>
+          <tbody id="mcProofRows"></tbody>
+        </table>
+      </div>
+      <button id="mcSaveProof">导出检查报告</button>
+      <p class="note">JSON 报告只含排版与检查数据，省去图片、文件名和标题内容。</p>
+    </details>
     <div class="divider">
-      <h2>导出组图</h2>
+      <h2 id="mcExports" tabindex="-1">导出组图</h2>
       <div class="mc-export"><button class="go" id="mcPptx">PowerPoint · PPTX</button>
         <button id="mcSvg">SVG</button><button id="mcPng">PNG</button>
         <button id="mcCopy">复制图片</button>
@@ -369,6 +410,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = {planGrid}
 </script>
 <script>
 const C_TEMPLATE="#include \u003corigin.h>\n// Origin C prototype. Compile only in Origin Code Builder with origin.h.\n// Call ofc_check() for inspection. Both merge variants request new graphs.\n// BEGIN GRID\n/*GRID_VALUES*/\n// END GRID\n\n// Compare the sequence of supported plot types including layer boundaries.\n// Geometry alone cannot identify missing plots. Data bindings still need review.\nstatic bool ofc_collect(GraphLayer& gl, string name, string& plots)\n{\n    if (!gl || is_3D_graph(gl) || gl.GetCoordinateType() != FRAME_COOR_CART)\n    {\n        printf(\"REVIEW: %s needs a Cartesian 2D layer.\\n\", name);\n        return false;\n    }\n    int count = 0;\n    plots += \"|\";\n    foreach (DataPlot dp in gl.DataPlots)\n    {\n        DataPlotStrings info;\n        int plotId = dp.GetPlotType(&info);\n        count++;\n        printf(\"%s plot %d type %d\\n\", name, count, plotId);\n        if (plotId \u003c 200 || plotId > 203)\n        {\n            printf(\"REVIEW: %s plot %d outside allowed IDs 200-203.\\n\", name, count);\n            return false;\n        }\n        string item;\n        item.Format(\"%d,\", plotId);\n        plots += item;\n    }\n    if (count == 0)\n    {\n        printf(\"REVIEW: %s has no data plots.\\n\", name);\n        return false;\n    }\n    return true;\n}\n\nstatic bool ofc_inputs(string& plots)\n{\n    plots = \"\";\n    bool ok = true;\n    for (int i = 0; i \u003c OFC_COUNT; i++)\n    {\n        string name = ofc_input_name(i);\n        GraphPage gp(name);\n        if (!gp.IsValid())\n        {\n            printf(\"STOP: graph %s not found.\\n\", name);\n            ok = false;\n            continue;\n        }\n        if (strcmp(gp.GetName(), name) != 0 || gp.Layers.Count() != 1)\n        {\n            printf(\"STOP: %s needs an exact short name and one layer.\\n\", name);\n            ok = false;\n            continue;\n        }\n        GraphLayer gl = gp.Layers(0);\n        if (!ofc_collect(gl, name, plots))\n            ok = false;\n    }\n    return ok;\n}\n\nvoid ofc_check()\n{\n    string plots;\n    if (ofc_inputs(plots))\n    {\n        out_str(\"Basic checks only. Review axes, links, labels and the following plan:\");\n        out_str(ofc_command());\n    }\n    else\n        out_str(\"STOP: source checks failed. No merge requested.\");\n}\n\nstatic bool ofc_near(double value, double target)\n{\n    return value >= target - 0.1 && value \u003c= target + 0.1;\n}\n\nstatic bool ofc_readback(GraphPage& gp, string expected)\n{\n    printf(\"New graph: %s\\n\", gp.GetName());\n    if (gp.Layers.Count() != OFC_COUNT)\n    {\n        out_str(\"REVIEW: unexpected number of layers.\");\n        return false;\n    }\n    bool ok = true;\n    string actual = \"\";\n    for (int i = 0; i \u003c OFC_COUNT; i++)\n    {\n        GraphLayer gl = gp.Layers(i);\n        string labelText;\n        labelText.Format(\"Output layer %d\", i + 1);\n        if (!ofc_collect(gl, labelText, actual))\n            return false;\n        int mode = -1;\n        double factor = 0;\n        if (!gl || !gl.GetScaleElements(mode, factor) || mode != 1 || factor != 1)\n        {\n            printf(\"REVIEW: layer %d fixed factor 1 not verified.\\n\", i + 1);\n            ok = false;\n            continue;\n        }\n        double pos[TOTAL_POS];\n        int unit = gl.GetPosition(pos);\n        if (unit \u003c 0 || (unit != M_INCH && !gl.UnitsConvert(M_INCH, pos, unit)))\n        {\n            printf(\"REVIEW: layer %d units unreadable.\\n\", i + 1);\n            ok = false;\n            continue;\n        }\n        double x = 25.4 * pos[LEFT_POS];\n        double y = 25.4 * pos[TOP_POS];\n        double w = 25.4 * pos[WIDTH_POS];\n        double h = 25.4 * pos[HEIGHT_POS];\n        int rowIndex = i / OFC_COLS;\n        int colIndex = i % OFC_COLS;\n        printf(\"Layer %d mm: left %.3f top %.3f width %.3f height %.3f\\n\", i + 1, x, y, w, h);\n        if (!(w > 0 && h > 0) ||\n            !ofc_near(x, OFC_LEFT + colIndex * (OFC_W + OFC_GX)) ||\n            !ofc_near(y, OFC_TOP + rowIndex * (OFC_H + OFC_GY)) ||\n            !ofc_near(w, OFC_W) || !ofc_near(h, OFC_H))\n        {\n            printf(\"REVIEW: layer %d geometry outside 0.1 mm.\\n\", i + 1);\n            ok = false;\n        }\n    }\n    if (strcmp(actual, expected) != 0)\n    {\n        out_str(\"REVIEW: output plot counts or types differ from the source sequence.\");\n        return false;\n    }\n    return ok;\n}\n\n// Optional experiment for Origin 2024b+ with single-line bottom/left ticks.\n// Only touch layer-local properties on the unique, newly created graph.\nstatic bool ofc_font_prop(GraphLayer& gl, string prop, int target, int stage)\n{\n    double value = 0;\n    if (stage == 1)\n    {\n        string cmd;\n        cmd.Format(\"%s=%d;\", prop, target);\n        if (!gl.LT_execute(cmd))\n            return false;\n    }\n    if (!gl.LT_get_var(prop, &value) || !(value > 0))\n        return false;\n    return stage == 0 || (value >= target - 0.01 && value \u003c= target + 0.01);\n}\n\nstatic bool ofc_fonts(GraphPage& gp, int tickPt, int titlePt, int legendPt, bool& skipped)\n{\n    int objects[OFC_COUNT];\n    for (int stage = 0; stage \u003c 3; stage++)\n    {\n        for (int i = 0; i \u003c OFC_COUNT; i++)\n        {\n            GraphLayer gl = gp.Layers(i);\n            if (!gl || !ofc_font_prop(gl, \"layer.x.label.pt\", tickPt, stage) ||\n                !ofc_font_prop(gl, \"layer.y.label.pt\", tickPt, stage))\n            {\n                printf(\"REVIEW: layer %d tick size stage %d failed.\\n\", i+1, stage);\n                return false;\n            }\n            GraphObject xb = gl.GraphObjects(\"XB\");\n            GraphObject yl = gl.GraphObjects(\"YL\");\n            GraphObject leg = gl.GraphObjects(\"Legend\");\n            int mask = (xb ? 1 : 0) + (yl ? 2 : 0) + (leg ? 4 : 0);\n            if (stage == 0)\n            {\n                objects[i] = mask;\n                if (mask != 7)\n                {\n                    skipped = true;\n                    printf(\"REVIEW: layer %d missing named object(s), skipping those.\\n\", i+1);\n                }\n            }\n            else if (objects[i] != mask)\n            {\n                printf(\"REVIEW: layer %d text objects changed during styling.\\n\", i+1);\n                return false;\n            }\n            if ((xb && !ofc_font_prop(gl, \"XB.fsize\", titlePt, stage)) ||\n                (yl && !ofc_font_prop(gl, \"YL.fsize\", titlePt, stage)) ||\n                (leg && !ofc_font_prop(gl, \"Legend.fsize\", legendPt, stage)))\n            {\n                printf(\"REVIEW: layer %d text size stage %d failed.\\n\", i+1, stage);\n                return false;\n            }\n        }\n    }\n    return true;\n}\n\nstatic void ofc_run(int tickPt, int titlePt, int legendPt)\n{\n    string before;\n    if (!ofc_inputs(before))\n    {\n        out_str(\"STOP: source checks failed. No merge requested.\");\n        return;\n    }\n    string oldNames = \"|\";\n    int oldCount = 0;\n    foreach (GraphPage oldPage in Project.GraphPages)\n    {\n        oldCount++;\n        oldNames += oldPage.GetName();\n        oldNames += \"|\";\n    }\n    if (!LT_execute(ofc_command()))\n    {\n        out_str(\"REVIEW: merge failed. Check project for partial output.\");\n        return;\n    }\n    string createdName;\n    int found = 0;\n    int newCount = 0;\n    foreach (GraphPage newPage in Project.GraphPages)\n    {\n        newCount++;\n        string token = \"|\";\n        token += newPage.GetName();\n        token += \"|\";\n        if (oldNames.Find(token) \u003c 0)\n        {\n            found++;\n            createdName = newPage.GetName();\n        }\n    }\n    if (found != 1 || newCount != oldCount + 1)\n    {\n        out_str(\"REVIEW: expected one new graph and all previous names. No styling or cleanup.\");\n        return;\n    }\n    string after;\n    if (!ofc_inputs(after) || strcmp(before, after) != 0)\n    {\n        out_str(\"REVIEW: source structure changed. No styling or cleanup.\");\n        return;\n    }\n    GraphPage created(createdName);\n    if (!created.IsValid() || strcmp(created.GetName(), createdName) != 0 ||\n        !ofc_readback(created, before))\n    {\n        out_str(\"REVIEW: cannot verify the output graph. No styling or cleanup.\");\n        return;\n    }\n    if (tickPt > 0)\n    {\n        bool skipped = false;\n        if (!ofc_fonts(created, tickPt, titlePt, legendPt, skipped) ||\n            !ofc_readback(created, before))\n        {\n            out_str(\"REVIEW: styling incomplete. Inspect the new page for partial changes.\");\n            return;\n        }\n        if (skipped)\n        {\n            out_str(\"REVIEW: some named objects were skipped. Inspect text, axes and bindings.\");\n            return;\n        }\n    }\n    out_str(\"Frame, factor and plot-type checks passed. Verify data bindings, axes, fonts and clipping manually.\");\n}\n\nvoid ofc_merge()\n{\n    ofc_run(0, 0, 0);\n}\n\nvoid ofc_merge_fonts(int tickPt, int titlePt, int legendPt)\n{\n    if (tickPt \u003c 1 || tickPt > 100 || titlePt \u003c 1 || titlePt > 100 ||\n        legendPt \u003c 1 || legendPt > 100)\n    {\n        out_str(\"STOP: specify three integer point sizes from 1 to 100.\");\n        return;\n    }\n    ofc_run(tickPt, titlePt, legendPt);\n}\n";
+const ORIGIN_BRIDGE="\"\"\"Export named graph pages to an offline collage. Run in Origin's embedded Python.\n\nOnly the graph names, page size and grid shape come from the layout. Overhangs\ndescribe axis frames, not the full graph pages returned by save_fig.\n\"\"\"\nimport base64\nimport json\nimport math\nfrom pathlib import Path\nimport re\nimport string\nimport struct\nimport sys\nimport tempfile\nimport zlib\n\n\nMAX_LAYOUT_BYTES = 100000\nMAX_BYTES = 32 * 1024 ** 2\nMAX_PIXELS = 32000000\nTOTAL_PIXELS = 96000000\nMAX_EDGE = 16384\nDPI = 300\n\n\ndef _unique(items):\n    result = dict(items)\n    if len(result) != len(items):\n        raise ValueError(\"\u65b9\u6848\u542b\u91cd\u590d\u5b57\u6bb5\u3002\")\n    return result\n\n\ndef _invalid_constant(value):\n    raise ValueError(\"\u65b9\u6848\u542b\u65e0\u6548\u6570\u503c\u3002\")\n\n\ndef _layout(path):\n    if path.suffix.lower() != \".json\" or \":\" in path.name or not path.is_file():\n        raise ValueError(\"\u8bf7\u9009\u62e9\u5de5\u4f5c\u53f0\u4fdd\u5b58\u7684 layout.json\u3002\")\n    with path.open(\"rb\") as stream:\n        raw = stream.read(MAX_LAYOUT_BYTES + 1)\n    if len(raw) > MAX_LAYOUT_BYTES:\n        raise ValueError(\"\u65b9\u6848\u8d85\u8fc7 100000 \u5b57\u8282\u3002\")\n    doc = json.loads(raw.decode(\"utf-8-sig\"), object_pairs_hook=_unique,\n                     parse_constant=_invalid_constant)\n    if not isinstance(doc, dict) or doc.get(\"format\") != \"OFC-plan-1\" or not isinstance(doc.get(\"plan\"), dict):\n        raise ValueError(\"\u8bf7\u6253\u5f00 Origin \u7ec4\u56fe\u6a21\u5f0f\u4e2d\u4fdd\u5b58\u7684 layout.json\u3002\")\n    plan = doc[\"plan\"]\n    rows, cols = plan.get(\"rows\"), plan.get(\"cols\")\n    panels = plan.get(\"panels\")\n    if (not all(type(n) is int and 1 \u003c= n \u003c= 8 for n in (rows, cols))\n            or not isinstance(panels, list) or len(panels) != rows * cols or len(panels) > 26):\n        raise ValueError(\"\u9700\u8981 1 \u81f3 8 \u884c\u30011 \u81f3 8 \u5217\u7684\u6ee1\u683c\u65b9\u6848\uff0c\u6700\u591a 26 \u5f20\u56fe\u3002\")\n    width, height = plan.get(\"width\"), plan.get(\"height\")\n    if not all(type(n) in (int, float) and 26 \u003c= n \u003c= 1000 for n in (width, height)):\n        raise ValueError(\"\u62fc\u56fe\u9875\u9762\u5bbd\u9ad8\u987b\u5728 26 \u81f3 1000 mm \u4e4b\u95f4\u3002\")\n    names = [p.get(\"id\") if isinstance(p, dict) else None for p in panels]\n    if not all(isinstance(s, str) and re.fullmatch(r\"[A-Za-z][A-Za-z0-9]{0,12}\", s) for s in names):\n        raise ValueError(\"\u56fe\u7a97\u77ed\u540d\u5e94\u4ee5\u82f1\u6587\u5b57\u6bcd\u5f00\u5934\uff0c\u5171 1 \u81f3 13 \u4e2a\u82f1\u6587\u5b57\u6bcd\u6216\u6570\u5b57\u3002\")\n    if len(set(name.lower() for name in names)) != len(names):\n        raise ValueError(\"\u56fe\u7a97\u77ed\u540d\u91cd\u590d\uff0c\u5927\u5c0f\u5199\u4e0d\u533a\u5206\u3002\")\n\n    # The same spacing goes around the page and between adjacent cells.\n    gap = math.floor(10 * min(4, width / (2 * (cols + 1)), height / (2 * (rows + 1)))) / 10\n    cell_w = (width - gap * (cols + 1)) / cols\n    cell_h = (height - gap * (rows + 1)) / rows\n    labels = \"lower\" if cell_w >= 10 and cell_h >= 6 else \"none\"\n    pattern = \"/\".join(string.ascii_uppercase[i:i + cols] for i in range(0, len(names), cols))\n    collage = dict(width=width, height=height, gap=gap, margin=gap, pattern=pattern,\n                   labels=labels, pt=9, theme=\"light\", dpi=DPI, slots=[])\n    # Actual aspect ratios are unknown before export. Cap the request for\n    # very large pages and enforce hard limits again on the returned images.\n    budget = math.isqrt(min(MAX_PIXELS, TOTAL_PIXELS // len(names)))\n    requested = min(budget, max(64, math.ceil(cell_w * DPI / 25.4)))\n    return names, collage, requested\n\n\ndef _png_pixels(data):\n    \"\"\"Check framing, CRC and dimensions without allocating decoded pixels.\"\"\"\n    if len(data) \u003c 33 or data[:16] != b\"\\x89PNG\\r\\n\\x1a\\n\\x00\\x00\\x00\\rIHDR\":\n        raise ValueError(\"Origin \u672a\u751f\u6210\u6709\u6548 PNG\u3002\")\n    w, h, bits, color, compression, filtering, interlace = struct.unpack_from(\">2I5B\", data, 16)\n    if min(w, h) == 0 or max(w, h) > MAX_EDGE or w * h > MAX_PIXELS:\n        raise ValueError(\"\u5355\u5f20\u56fe\u5c3a\u5bf8\u65e0\u6548\u6216\u8d85\u8fc7 3200 \u4e07\u50cf\u7d20\u3001\u5355\u8fb9 16384 \u50cf\u7d20\u3002\")\n    depths = {0: (1, 2, 4, 8, 16), 2: (8, 16), 3: (1, 2, 4, 8), 4: (8, 16), 6: (8, 16)}\n    if bits not in depths.get(color, ()) or compression or filtering or interlace > 1:\n        raise ValueError(\"PNG \u683c\u5f0f\u4e0d\u53d7\u652f\u6301\u3002\")\n    view = memoryview(data)\n    pos, has_pixels = 8, False\n    while pos + 12 \u003c= len(data):\n        size, tag = struct.unpack_from(\">I4s\", data, pos)\n        end = pos + 8 + size\n        if end + 4 > len(data) or zlib.crc32(view[pos + 4:end]) != struct.unpack_from(\">I\", data, end)[0]:\n            break\n        if (pos != 8 and tag == b\"IHDR\") or tag in (b\"acTL\", b\"fcTL\", b\"fdAT\"):\n            break\n        if tag == b\"IDAT\" and size:\n            has_pixels = True\n        if tag == b\"IEND\":\n            if has_pixels and not size and end + 4 == len(data):\n                return w * h\n            break\n        pos = end + 4\n    raise ValueError(\"PNG \u4e0d\u5b8c\u6574\u3001\u6821\u9a8c\u5931\u8d25\u6216\u5305\u542b\u52a8\u753b\u3002\")\n\n\ndef _save_new(directory, collage):\n    for i in range(1, 1001):\n        target = directory / (\"origin-collage.json\" if i == 1 else f\"origin-collage-{i}.json\")\n        try:\n            stream = target.open(\"x\", encoding=\"utf-8\")\n        except FileExistsError:\n            continue\n        try:\n            with stream:\n                json.dump({\"format\": \"OFC-collage-1\", \"plan\": collage}, stream, separators=(\",\", \":\"))\n        except BaseException:\n            target.unlink(missing_ok=True)\n            raise\n        return target\n    raise FileExistsError(\"\u8f93\u51fa\u76ee\u5f55\u5df2\u6709\u8fc7\u591a\u540c\u540d\u6587\u4ef6\u3002\")\n\n\ndef _check_name(page, name):\n    if page is None or getattr(page, \"name\", None) != name:\n        raise ValueError(f\"\u672a\u627e\u5230\u7cbe\u786e\u5339\u914d\u7684\u56fe\u7a97 {name}\uff0c\u8bf7\u6838\u5bf9\u5de5\u7a0b\u53ca\u77ed\u540d\u5927\u5c0f\u5199\u3002\")\n\n\ndef export_project(op, layout_path):\n    \"\"\"Read an OFC-plan-1 file, export all pages and return a new collage Path.\"\"\"\n    path = Path(layout_path).absolute()\n    names, collage, requested = _layout(path)\n    pages = []\n    for name in names:\n        page = op.find_graph(name)\n        _check_name(page, name)\n        pages.append((name, page))\n\n    remaining, pixels = MAX_BYTES, 0\n    with tempfile.TemporaryDirectory(prefix=\"ofc_\") as tmp:\n        for index, (name, page) in enumerate(pages):\n            _check_name(page, name)\n            # Neither the JSON nor the graph name controls a filesystem path.\n            target = Path(tmp).absolute() / f\"panel{index + 1}.png\"\n            saved = page.save_fig(str(target), type=\"png\", replace=False, width=requested)\n            _check_name(page, name)\n            if not saved or Path(saved) != target or target.is_symlink() or not target.is_file():\n                raise ValueError(f\"\u56fe\u7a97 {name} \u5bfc\u51fa\u5931\u8d25\u6216\u8def\u5f84\u4e0d\u7b26\u3002\")\n            with target.open(\"rb\") as stream:\n                raw = stream.read(remaining + 1)\n            remaining -= len(raw)\n            if remaining \u003c 0:\n                raise ValueError(\"\u56fe\u7247\u603b\u5927\u5c0f\u8d85\u8fc7 32 MiB\uff0c\u8bf7\u62c6\u5206\u65b9\u6848\u3002\")\n            pixels += _png_pixels(raw)\n            if pixels > TOTAL_PIXELS:\n                raise ValueError(\"\u56fe\u7247\u603b\u91cf\u8d85\u8fc7 9600 \u4e07\u50cf\u7d20\uff0c\u8bf7\u62c6\u5206\u65b9\u6848\u3002\")\n            photo = {\"name\": name + \".png\",\n                     \"src\": \"data:image/png;base64,\" + base64.b64encode(raw).decode(\"ascii\")}\n            collage[\"slots\"].append(dict(photo=photo, fit=\"contain\", x=50, y=50, caption=\"\"))\n    for name, page in pages:\n        _check_name(page, name)\n    return _save_new(path.parent, collage)\n\n\ndef _open_workbench(op, collage):\n    import webbrowser\n    folder = Path(op.path(\"u\"))\n    page = folder / \"OriginFigureComposer\" / \"Workbench.html\"\n    if not folder.is_absolute() or not page.is_file():\n        raise FileNotFoundError(\"\u8bf7\u628a\u5b8c\u6574\u7684 OriginFigureComposer \u6587\u4ef6\u5939\u653e\u5165 Origin \u7528\u6237\u6587\u4ef6\u76ee\u5f55\u3002\")\n    # Only the fixed, locally installed page can be opened. Never pass a\n    # project file, graph name or data as part of the URL.\n    if not webbrowser.open(page.as_uri() + (\"#collage\" if collage else \"\"), new=2):\n        raise OSError(\"\u65e0\u6cd5\u6253\u5f00\u9ed8\u8ba4\u6d4f\u89c8\u5668\uff0c\u8bf7\u624b\u52a8\u6253\u5f00 Workbench.html\u3002\")\n\n\ndef main(action=\"capture\"):\n    # Importing originpro externally can start an Origin automation session.\n    try:\n        import PyOrigin  # noqa: F401\n        import originpro as op\n    except Exception as exc:\n        print(\"\u8bf7\u5728\u5df2\u6253\u5f00\u6d4b\u8bd5\u5de5\u7a0b\u7684 Origin \u5185\u5d4c Python \u4e2d\u8fd0\u884c\uff0c\u9700\u5b89\u88c5 originpro\u3002\", exc)\n        return\n    try:\n        if action in (\"workbench\", \"collage\"):\n            _open_workbench(op, action == \"collage\")\n            return\n        if action != \"capture\":\n            raise ValueError(\"\u672a\u77e5\u5de5\u5177\u680f\u547d\u4ee4\u3002\")\n        layout = op.file_dialog(\"*.json\", \"\u9009\u62e9 Origin \u7ec4\u56fe\u65b9\u6848 layout.json\")\n        if not layout:\n            print(\"\u5df2\u53d6\u6d88\u53d6\u56fe\u3002\")\n            return\n        result = export_project(op, layout)\n    except Exception as exc:\n        print(\"\u64cd\u4f5c\u5931\u8d25\u3002\", exc)\n        message = \"\u64cd\u4f5c\u5931\u8d25\uff0c\u8bf7\u5728 Python \u63a7\u5236\u53f0\u67e5\u770b\u8be6\u7ec6\u4fe1\u606f\u3002\"\n    else:\n        print(\"\u5df2\u751f\u6210\u62fc\u56fe\u65b9\u6848\u3002\", result)\n        message = f\"\u5df2\u5728\u539f\u65b9\u6848\u76ee\u5f55\u751f\u6210 {result.name}\uff0c\u8bf7\u7528\u5de5\u4f5c\u53f0\u7684\u201c\u6253\u5f00\u62fc\u56fe\u201d\u8f7d\u5165\u3002\"\n    try:\n        op.messagebox(message)\n    except Exception:\n        print(message)\n\n\nif __name__ == \"__main__\":\n    main(sys.argv[1] if len(sys.argv) > 1 else \"capture\")\n";
 'use strict';
 const $=id=>document.getElementById(id), fmt=x=>Number(x.toFixed(4)), copy=x=>JSON.parse(JSON.stringify(x));
 function label(i){return (i<26?'':label(Math.floor(i/26)-1))+String.fromCharCode(97+i%26)}
@@ -543,6 +585,10 @@ function move(d){if(!o.panels[index+d])return;edit(()=>{[o.panels[index],o.panel
 $('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);
 function sync(){
  syncQuickLayout();syncOutButton();
+ const bridgeOK=o.panels.length<=26 && o.width>=26 && o.height>=26;
+ $('saveForOrigin').disabled=!bridgeOK;
+ $('bridgeInfo').textContent=bridgeOK?'将按表格顺序提取 '+o.panels.length+' 张整页 PNG。方案仅含排版参数和图名。':
+   '批量取图上限为 26 张，页面宽高均须至少 26 mm。请调整网格或页面。';
  for(const [g,items] of Object.entries(fields))for(const k of Object.keys(items))$(g+k).value=(g==='out'?o.panels[index]:o)[k];
  $('name').value=o.panels[index].id;$('selected').textContent='面板 ('+label(index)+')　/　'+o.panels.length;
  $('auto').checked=o.auto;$('prev').disabled=!index;$('next').disabled=index===o.panels.length-1;
@@ -626,10 +672,11 @@ $('svg').onkeydown=e=>{
  select(i+delta);$('svg').querySelector('[data-i="'+index+'"]')?.focus();
 };
 function download(name,value,csv=false){
- const blob=new Blob([csv?value:JSON.stringify(value,null,2)],{type:name.endsWith('.c')?'text/plain':csv?'text/csv;charset=utf-8':'application/json'});
+ const blob=new Blob([csv?value:JSON.stringify(value,null,2)],{type:/\.(c|py)$/.test(name)?'text/plain':csv?'text/csv;charset=utf-8':'application/json'});
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
 }
-$('save').onclick=()=>download('layout.json',{format:'OFC-plan-1',plan:o});
+$('saveForOrigin').onclick=$('save').onclick=()=>download('layout.json',{format:'OFC-plan-1',plan:o});
+$('bridgeScript').onclick=()=>download('origin_bridge.py',ORIGIN_BRIDGE,true);
 $('native').onclick=()=>{if(grid)download('grid.json',grid)};
 $('csv').onclick=()=>{if(result.ok)download('frames.csv','panel,graph,x_mm,y_mm,width_mm,height_mm\r\n'+result.frames.map(({id,x,y,w,h},i)=>[label(i),id,x,y,w,h].join(',')).join('\r\n'),true)};
 $('load').onclick=()=>$('file').click();
@@ -1581,6 +1628,370 @@ const MosaicExport = (() => {
 
 if (typeof module !== 'undefined' && module.exports) module.exports = MosaicExport;
 
+// The preview, proof and exporters share this geometry. Frames, areas, placed
+// boxes and measured text use millimetres. Source rectangles use original pixels.
+const FigureScene = (() => {
+  'use strict';
+  const planner = typeof module !== 'undefined' && module.exports ? require('./mosaic.js') : Mosaic;
+  const mmPerPoint = 25.4 / 72;
+
+  function place(slot, area) {
+    const {photo, fit} = slot;
+    if (!photo) return {box:null, source:null};
+    const contain = fit === 'contain';
+    const scale = (contain ? Math.min : Math.max)(area.w / photo.w, area.h / photo.h);
+    const w = Math.min(photo.w * scale, area.w);
+    const h = Math.min(photo.h * scale, area.h);
+    const box = {x:area.x + (area.w - w) / 2, y:area.y + (area.h - h) / 2, w, h};
+    // The entire source is visible in contain mode. Do not divide rounded
+    // display dimensions back into subtly different cache keys.
+    if (contain) return {box, source:{x:0, y:0, w:photo.w, h:photo.h}};
+    const sw = Math.min(photo.w, w / scale);
+    const sh = Math.min(photo.h, h / scale);
+    const source = {x:(photo.w - sw) * slot.x / 100, y:(photo.h - sh) * slot.y / 100, w:sw, h:sh};
+    return {box, source};
+  }
+
+  // Accept the same validated state used by the editor. Slot references are
+  // read-only here, so callers need not clone large photos to measure a scene.
+  function compose(state, textWidth) {
+    const plan = planner.plan(state);
+    const issues = [...plan.errors], labels = state.labels;
+    const size = state.pt * mmPerPoint;
+    const line = size * 1.55;
+    const showLine = labels !== 'none' || state.slots.slice(0, plan.frames.length).some(s => s.caption);
+    const inset = showLine ? line : 0;
+    let missing = 0;
+    const frames = plan.frames.map((f, i) => {
+      const slot = state.slots[i];
+      const letter = String.fromCharCode(65 + i);
+      const tag = ({lower:'(' + letter.toLowerCase() + ')', upper:letter, number:String(i + 1), none:''})[labels];
+      const offset = tag ? textWidth(tag, true) + size * .8 : 0;
+      const h = f.h - inset;
+      if (h < .5 || offset + (slot.caption ? textWidth(slot.caption, false) * 1.05 : 0) > f.w)
+        issues.push('面板 ' + f.id + ' 空间不足，请缩短标题、减小字号或放大版面。');
+      const area = {x:f.x, y:f.y + inset, w:f.w, h:Math.max(.1, h)};
+      const {box, source} = place(slot, area);
+      if (!box) missing++;
+      return {...f, tag, offset, slot, area, box, source};
+    });
+    const fg = state.theme === 'dark' ? '#ffffff' : '#192d39';
+    const bg = state.theme === 'dark' ? '#162e3a' : state.theme === 'light' ? '#ffffff' : 'transparent';
+    return {frames, missing, issues, line, fg, bg};
+  }
+
+  return Object.freeze({compose});
+})();
+if (typeof module !== 'undefined' && module.exports) module.exports = FigureScene;
+
+// Retain each preview group and its image node across geometry-only edits.
+// The downloadable SVG is built separately, without file URLs or UI markers.
+const FigurePreview = (() => {
+  'use strict';
+  const svgNS='http://www.w3.org/2000/svg';
+  function attr(el,key,value){
+    const next=typeof value==='number'?String(Number(value.toFixed(3))):value;
+    if(el.getAttribute(key)!==next)el.setAttribute(key,next);
+  }
+  function create(parent,name,attributes={}){
+    const el=document.createElementNS(svgNS,name);
+    for(const [key,value] of Object.entries(attributes))attr(el,key,value);
+    parent.append(el);
+    return el;
+  }
+  function box(el,{x,y,w,h}){
+    attr(el,'x',x);attr(el,'y',y);attr(el,'width',w);attr(el,'height',h);
+  }
+  function text(el,value,x,y,size){
+    if(el.textContent!==value)el.textContent=value;
+    if(!value)return;
+    attr(el,'x',x);attr(el,'y',y);attr(el,'font-size',size);
+  }
+  function panel(view,i){
+    const g=create(view,'g',{role:'button',tabindex:'0','aria-pressed':'false','data-panel':String(i)});
+    const hit=create(g,'rect',{fill:'transparent'});
+    const label=create(g,'text',{'font-weight':'bold','font-family':'Arial,sans-serif'});
+    const caption=create(g,'text',{'font-family':'Arial,sans-serif'});
+    const content=create(g,'g');
+    const outline=create(g,'rect',{class:'mc-outline',fill:'none',stroke:'#099582','stroke-width':'2',
+                                 'vector-effect':'non-scaling-stroke'});
+    let image=null,clip=null,blank=null,placeholder=null;
+    function update(f,fg,size){
+      const {area,slot,source}=f;
+      attr(g,'aria-label','面板 '+f.id);
+      attr(g,'fill',fg);
+      box(hit,f);box(outline,f);
+      const y=f.y+size*1.07;
+      text(label,f.tag,f.x,y,size);
+      text(caption,slot.caption,f.x+f.offset,y,size);
+      if(!f.box){
+        if(!blank){
+          content.replaceChildren();image=clip=null;
+          blank=create(content,'rect',{class:'mc-blank',fill:'#f2f5f6',stroke:'#c2cecf',
+            'stroke-width':'.24','stroke-dasharray':'1 1'});
+          placeholder=create(content,'text',{fill:'#537670','text-anchor':'middle'});
+        }
+        const fs=Math.min(5,area.w*.22,area.h*.28);
+        box(blank,area);
+        text(placeholder,'＋ '+f.id,area.x+area.w/2,area.y+area.h/2+fs*.32,fs);
+      }else{
+        if(!image){
+          content.replaceChildren();blank=placeholder=null;
+          const id='mcClip'+i;
+          clip=create(create(content,'clipPath',{id}),'rect');
+          image=create(content,'image',{'clip-path':'url(#'+id+')',preserveAspectRatio:'none'});
+        }
+        const scale=f.box.w/source.w;
+        box(clip,f.box);
+        box(image,{x:f.box.x-source.x*scale,y:f.box.y-source.y*scale,
+          w:slot.photo.w*scale,h:slot.photo.h*scale});
+        attr(image,'href',slot.photo.url);
+      }
+    }
+    return {g,update};
+  }
+  function mount(view) {
+    const bg=create(view,'rect',{width:'100%',height:'100%'});
+    const groups=[];
+    function render(scene,state){
+      attr(view,'viewBox','0 0 '+state.width+' '+state.height);
+      view.style.aspectRatio=state.width+'/'+state.height;
+      view.style.background=state.theme==='clear'?'#fafafa':'white';
+      attr(bg,'fill',scene.bg);
+      while(groups.length>scene.frames.length)groups.pop().g.remove();
+      const size=state.pt*25.4/72;
+      scene.frames.forEach((f,i)=>{
+        if(!groups[i])groups.push(panel(view,i));
+        groups[i].update(f,scene.fg,size);
+      });
+    }
+    return Object.freeze({render});
+  }
+  return Object.freeze({mount});
+})();
+
+// A recipe describes geometry and styling only. Never serialize the photo
+// objects, captions, spare slots or future project metadata into this format.
+const FigureRecipe = (() => {
+  'use strict';
+  const planner = typeof module !== 'undefined' && module.exports ? require('./mosaic.js') : Mosaic;
+  const format = 'OFC-recipe-1';
+  const pageFields = ['width','height','margin','gap','pattern','labels','pt','theme','dpi'];
+  const styleFields = ['fit','x','y'];
+  const record = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+  const between = (n,min,max) => Number.isFinite(n) && n >= min && n <= max;
+
+  function check(ok, message = '版式模板无效，请使用「导出模板」保存的 JSON 文件。') {
+    if (!ok) throw new Error(message);
+  }
+
+  function exact(obj, keys) {
+    check(record(obj) && Object.keys(obj).length === keys.length &&
+          keys.every(key => Object.hasOwn(obj,key)));
+  }
+
+  function page(s) {
+    check(record(s));
+    const {width,height,margin,gap,pattern,labels,pt,theme,dpi} = s;
+    check(between(width,26,1000) && between(height,26,1000) &&
+          between(margin,0,200) && between(gap,0,200) &&
+          Number.isInteger(pt) && between(pt,5,60) &&
+          ['lower','upper','number','none'].includes(labels) &&
+          ['light','dark','clear'].includes(theme) &&
+          [96,150,300,600,1200].includes(dpi) &&
+          typeof pattern === 'string' && pattern.length <= 100,
+          '版式模板的尺寸、间距、字号或排版参数无效。');
+    const settings = {width,height,margin,gap,pattern,labels,pt,theme,dpi};
+    const layout = planner.plan(settings);
+    check(layout.ok, layout.errors.join(' '));
+    return {settings, count:layout.frames.length};
+  }
+
+  function style(slot) {
+    check(record(slot));
+    const {fit,x,y} = slot;
+    check(['contain','cover'].includes(fit) && [x,y].every(v => Number.isInteger(v) && between(v,0,100)),
+          '版式模板的图片适配方式或裁剪位置无效。');
+    return {fit,x,y};
+  }
+
+  function create(state) {
+    const {settings,count} = page(state);
+    check(Array.isArray(state.slots) && between(state.slots.length,count,26));
+    const slots = Array.from({length:count}, (_,i) => style(state.slots[i]));
+    return {format,plan:{...settings,slots}};
+  }
+
+  function apply(recipe,state) {
+    exact(recipe,['format','plan']);
+    check(recipe.format === format, '版式模板版本不支持，或选中了拼图方案文件。');
+    const {plan} = recipe;
+    exact(plan,[...pageFields,'slots']);
+    const {settings,count} = page(plan);
+    check(Array.isArray(plan.slots) && plan.slots.length === count,
+          '版式模板中的面板数量与布局不符。');
+    check(record(state) && Array.isArray(state.slots) && state.slots.length <= 26);
+
+    // Keep the same local asset references as the undo system. A smaller
+    // layout changes visibility only; the remaining local slots stay intact.
+    const slots = Array.from({length:Math.max(count,state.slots.length)}, (_,i) => {
+      const local = i < state.slots.length ? state.slots[i] : {photo:null,caption:''};
+      check(record(local));
+      if (i >= count) return {...local};
+      exact(plan.slots[i],styleFields);
+      return {...local,...style(plan.slots[i])};
+    });
+    return {...state,...settings,slots};
+  }
+
+  return Object.freeze({create,apply});
+})();
+if (typeof module !== 'undefined' && module.exports) module.exports = FigureRecipe;
+
+// Physical print checks for the visible scene only. Use a strict allowlist:
+// projects, captions, issue text and media objects can all carry private data.
+const FigureProof = (() => {
+  'use strict';
+
+  function check(ok) {
+    if (!ok) throw new TypeError('无法检查版面，请核对页面与面板尺寸。');
+  }
+  function positive(value) {
+    check(Number.isFinite(value) && value > 0);
+    return value;
+  }
+  function rect({x, y, w, h}) {
+    check(Number.isFinite(x) && Number.isFinite(y));
+    return {x, y, w:positive(w), h:positive(h)};
+  }
+
+  // Avoid reporting a missing pixel or a crop solely due to floating-point
+  // noise. Do not round real sub-pixel shortfalls before checking quality.
+  function snap(value) {
+    const n = Math.round(value);
+    return Math.abs(value - n) <= 32 * Number.EPSILON * Math.max(1, value) ? n : value;
+  }
+
+  function inspect(state, scene) {
+    const pageMm = {w:positive(state.width), h:positive(state.height)};
+    const targetDpi = positive(state.dpi);
+    const pt = positive(state.pt);
+    const pixels = mm => positive(mm * targetDpi / 25.4);
+    // Match PNG page rounding. A panel's minimum source size instead rounds
+    // up, so the requested DPI is actually attainable at its placed size.
+    const targetPx = {w:Math.round(pixels(pageMm.w)), h:Math.round(pixels(pageMm.h))};
+    const summary = {total:scene.frames.length, placed:0, missing:0, cropped:0,
+      lowDpi:0, minDpi:null, layoutIssues:Array.isArray(scene.issues) ? scene.issues.length : 0};
+    const panels = scene.frames.map(frame => {
+      const {id, box, source, slot} = frame;
+      check(typeof id === 'string' && /^[A-Z]$/.test(id));
+      const panel = {id, frameMm:rect(frame), imageMm:null, requiredPx:null,
+        dpi:null, visiblePercent:null, labelPt:frame.tag ? pt : null,
+        captionPt:slot.caption ? pt : null, missing:!slot.photo, cropped:false, lowDpi:false};
+      if (panel.missing) {
+        summary.missing++;
+        return panel;
+      }
+
+      panel.imageMm = rect(box);
+      panel.requiredPx = {w:Math.ceil(snap(pixels(box.w))), h:Math.ceil(snap(pixels(box.h)))};
+      // Source is the visible rectangle in original, orientation-corrected
+      // pixel units. A larger PNG output cannot improve its effective DPI.
+      const w = positive(source.w), h = positive(source.h);
+      const widthFraction = snap(w / positive(slot.photo.w));
+      const heightFraction = snap(h / positive(slot.photo.h));
+      check(widthFraction <= 1 && heightFraction <= 1);
+      panel.cropped = widthFraction < 1 || heightFraction < 1;
+      panel.visiblePercent = snap(100 * widthFraction * heightFraction);
+      panel.dpi = snap(positive(Math.min(w / box.w, h / box.h) * 25.4));
+      panel.lowDpi = panel.dpi < targetDpi;
+      summary.placed++;
+      if (panel.cropped) summary.cropped++;
+      if (panel.lowDpi) summary.lowDpi++;
+      summary.minDpi = summary.minDpi === null ? panel.dpi : Math.min(summary.minDpi, panel.dpi);
+      return panel;
+    });
+    return {format:'OFC-proof-1', pageMm, targetDpi, targetPx, summary, panels};
+  }
+  return Object.freeze({inspect});
+})();
+
+if (typeof module !== 'undefined' && module.exports) module.exports = FigureProof;
+
+// Per-workbench, in-memory cache. Only the last rendered crop of a given photo
+// can be reused. Collapsing to a single key per photo also bounds undo churn.
+const RasterCache = (() => {
+  'use strict';
+
+  function create(maxChars=24*1024**2) {
+    if(!Number.isSafeInteger(maxChars)||maxChars<1)throw new RangeError('Invalid cache budget');
+    const entries=new Map();
+    let used=0;
+    function remove(photo) {
+      const entry=entries.get(photo);
+      if(entry){used-=entry.data.length;entries.delete(photo)}
+    }
+    function key(f) {
+      const {x,y,w,h}=f.source;
+      return [x,y,w,h].join('/');
+    }
+    function read(f) {
+      const photo=f.slot.photo,entry=entries.get(photo);
+      if(!entry||entry.crop!==key(f))return null;
+      entries.delete(photo);entries.set(photo,entry);
+      return entry.data;
+    }
+    function write(f,data) {
+      const photo=f.slot.photo;
+      remove(photo);
+      if(data.length>maxChars)return;
+      while(used+data.length>maxChars)remove(entries.keys().next().value);
+      entries.set(photo,{crop:key(f),data});
+      used+=data.length;
+    }
+
+    async function prepare(frames,encode,progress=()=>{}) {
+      const result=new Array(frames.length),pending=[];
+      let total=0,done=0,next=0,error=null;
+      // Resolve hits before inserting any new entries to avoid eviction
+      // cascades for layouts whose encoded photos exceed the cache budget.
+      function accept(i,data) {
+        total+=data.length;
+        if(total>120*1024**2)throw new Error('图片展开后过大，请减少图片或降低输入分辨率。');
+        result[i]=data;
+        progress(++done,frames.length);
+      }
+      frames.forEach((f,i)=>{
+        const data=read(f);
+        if(data===null)pending.push(i);
+        else accept(i,data);
+      });
+      async function worker() {
+        while(!error&&next<pending.length){
+          const i=pending[next++], f=frames[i];
+          try {
+            const data=await encode(f);
+            if(error)return;
+            accept(i,data);
+            write(f,data);
+          }catch(e){error=e}
+        }
+      }
+      // Never run two large decoded source images and canvases concurrently.
+      const dual=pending.length>1 && pending.every(i=>{
+        const photo=frames[i].slot.photo;
+        return photo.w*photo.h<=8000000;
+      });
+      await Promise.all(dual?[worker(),worker()]:[worker()]);
+      if(error)throw error;
+      return result;
+    }
+    return Object.freeze({prepare,remove});
+  }
+  return Object.freeze({create});
+})();
+if(typeof module!=='undefined' && module.exports)module.exports=RasterCache;
+
 // All photo state is local to this tab. Assets are shared across undo snapshots.
 (() => {
   'use strict';
@@ -1595,7 +2006,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = MosaicExpo
     labels:'lower',pt:10,theme:'light',dpi:300,slots:[blank(),blank(),blank()]
   });
   let state=initial(), selected=0, undo=[], redo=[], busy=false, dragging=null;
-  const pool=new Set();
+  const pool=new Set(), rasters=RasterCache.create();
+  const preview=FigurePreview.mount(view);
+  let rendered=null, proof=null, trayKeys=[], highlighted=-1;
   const num = n=>Number(n.toFixed(3));
   const escape = s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
   const validText = s=>typeof s==='string' && s.length<=60 && !/[\x00-\x1f\ufffe\uffff]/.test(s);
@@ -1617,7 +2030,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = MosaicExpo
        .flatMap(s=>s.slots.map(v=>v.photo)).filter(Boolean));
     for(const photo of pool)if(!live.has(photo)){
       URL.revokeObjectURL(photo.url);
-      pool.delete(photo);
+      rasters.remove(photo);pool.delete(photo);
     }
   }
   function trim() {
@@ -1637,6 +2050,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = MosaicExpo
       if(state.slots.length>26 || size()>maxBytes)err('每个方案最多 26 张图，原图合计最多 32 MiB。');
       if(pixels(state)>96000000)err('原图像素总量超过 9600 万，请降低输入图片分辨率。');
       while(state.slots.length<layout.frames.length)state.slots.push(blank());
+      // Empty cells are meaningful inside the layout. Outside it, retain
+      // only actual candidates, including those carrying just a caption.
+      const active=current();
+      state.slots=state.slots.filter((slot,i)=>i<layout.frames.length||slot.photo||slot.caption);
+      if(active&&state.slots.includes(active))selected=state.slots.indexOf(active);
       selected=Math.min(state.slots.length-1,Math.max(0,selected));
     } catch(e) {
       ({state,selected}=before); clean(); render(); say(e.message,true);return;
@@ -1653,12 +2071,16 @@ if (typeof module !== 'undefined' && module.exports) module.exports = MosaicExpo
     document.body.classList.toggle('isCollage',collage);
     document.getElementById('tabCollage').setAttribute('aria-pressed',String(collage));
     document.getElementById('tabOrigin').setAttribute('aria-pressed',String(!collage));
-    if(collage)render();
+    if(collage&&!rendered)render();
   }
   document.getElementById('tabCollage').onclick=()=>switchMode(true);
   document.getElementById('tabOrigin').onclick=()=>switchMode(false);
   get('Undo').onclick=()=>rewind(undo,redo);
   get('Redo').onclick=()=>rewind(redo,undo);
+  get('ExportJump').onclick=()=>{
+    get('Exports').focus({preventScroll:true});
+    get('Exports').scrollIntoView({block:'center'});
+  };
   document.addEventListener('keydown',e=>{
     if(root.hidden||busy||e.isComposing||e.target.closest('input,textarea,select,[contenteditable]'))return;
     if(e.ctrlKey||e.metaKey){
@@ -1727,7 +2149,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = MosaicExpo
   get('ApplyFit').onclick=()=>edit(()=>state.slots.forEach(s=>s.fit=current().fit),'适配方式已应用，包含候选区图片。');
   function choose(i,focus=false) {
     if(i<0||i>=state.slots.length||busy)return;
-    selected=i;render(true);
+    if(selected!==i){selected=i;showSelection()}
     if(focus)view.querySelector('[data-panel="'+i+'"]')?.focus();
   }
   function swap(i,j) {
@@ -1793,14 +2215,15 @@ if (typeof module !== 'undefined' && module.exports) module.exports = MosaicExpo
         photos.push(item);
       }
       const capacity=Mosaic.plan(state).frames.length;
-      const keepSpare=state.slots.slice(capacity).some(s=>s.photo);
+      const keepSpare=state.slots.length>capacity;
       edit(()=>{
         let first;
         for(const photo of photos){
-          let i=replace?selected:state.slots.findIndex(s=>!s.photo);
+          let i=replace?selected:state.slots.findIndex((s,k)=>k<capacity&&!s.photo);
           if(i<0){i=state.slots.length;state.slots.push(blank())}
           if(first===undefined)first=i;
-          state.slots[i]={...state.slots[i],photo,x:50,y:50};
+          const slot=state.slots[i];
+          state.slots[i]=slot.photo?{...slot,photo,x:50,y:50}:{...slot,photo};
         }
         selected=first;
         if(!replace&&!keepSpare&&count>capacity)state.pattern=autoGrid(count);
@@ -1823,11 +2246,43 @@ if (typeof module !== 'undefined' && module.exports) module.exports = MosaicExpo
     if(dragging!==null)swap(dragging,idx(e));else importFiles(e.dataTransfer.files);
     dragging=null;
   };
+  const downloads=new Map();
+  function releaseDownload(url){
+    clearTimeout(downloads.get(url));
+    URL.revokeObjectURL(url);
+    downloads.delete(url);
+  }
   function saveAs(name,blob){
     const url=URL.createObjectURL(blob),a=document.createElement('a');
     a.download=name;a.href=url;a.click();
-    setTimeout(()=>URL.revokeObjectURL(url),30000);
+    // Give the browser time to start saving without pinning every prior export.
+    downloads.set(url,setTimeout(()=>releaseDownload(url),10000));
+    if(downloads.size>3)releaseDownload(downloads.keys().next().value);
   }
+  get('New').onclick=()=>edit(()=>{
+    state=initial();selected=0;
+  },'已新建空白拼图，可撤销恢复上一份。');
+  get('SaveRecipe').onclick=()=>run('正在生成模板…',async()=>{
+    const data=FigureRecipe.create(state);
+    saveAs('figure-recipe.json',new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+    say('已导出纯版式模板，省去原图、文件名、标题和候选区。');
+  });
+  get('OpenRecipe').onclick=()=>get('RecipeFile').click();
+  get('RecipeFile').onchange=e=>{
+    const file=e.target.files[0];e.target.value='';
+    if(!file)return;
+    run('正在检查模板…',async()=>{
+      if(file.size>32768)err('版式模板超过 32 KiB。请检查是否误选了拼图工程。');
+      let recipe;
+      try{recipe=JSON.parse(await file.text())}catch{err('模板无效，原拼图保持不变。')}
+      const next=FigureRecipe.apply(recipe,state);
+      edit(()=>{state=next;selected=0},'已套用版式，保留图片顺序和本地标题。请核对候选图片与裁剪位置。');
+    });
+  };
+  get('SaveProof').onclick=()=>{
+    saveAs('figure-proof.json',new Blob([JSON.stringify(proof,null,2)],{type:'application/json'}));
+    say('已导出本次检查数据，未记录图片、文件名或标题内容。');
+  };
   get('Save').onclick=()=>run('正在打包图片…',async()=>{
     const slots=[];
     for(const {photo,...rest} of state.slots)
@@ -1873,118 +2328,98 @@ if (typeof module !== 'undefined' && module.exports) module.exports = MosaicExpo
 
   // A single set of millimetre coordinates drives the preview, SVG and slide.
   const metrics=document.createElement('canvas').getContext('2d');
+  const measurements=new Map();
   function textWidth(text,bold=false){
-    metrics.font=(bold?'bold ':'')+'100px Arial, sans-serif';
-    return metrics.measureText(text).width/100*state.pt*mm;
+    const key=(bold?'b':'r')+text;
+    let width=measurements.get(key);
+    if(width===undefined){
+      metrics.font=(bold?'bold ':'')+'100px Arial, sans-serif';
+      width=metrics.measureText(text).width/100;
+      if(measurements.size>=256)measurements.clear();
+      measurements.set(key,width);
+    }
+    return width*state.pt*mm;
   }
-  function scene(){
-    const plan=Mosaic.plan(state);
-    const issues=[...plan.errors], labels=state.labels;
-    const line=state.pt*mm*1.55;
-    const showLine=labels!=='none'||state.slots.slice(0,plan.frames.length).some(s=>s.caption);
-    const frames=plan.frames.map((f,i)=>{
-      const slot=state.slots[i],photo=slot.photo;
-      const letter=String.fromCharCode(65+i);
-      const tag=({lower:'('+letter.toLowerCase()+')',upper:letter,number:String(i+1),none:''})[labels];
-      const offset=tag?textWidth(tag,true)+state.pt*mm*.8:0;
-      const h=f.h-(showLine?line:0);
-      if(h<.5||offset+textWidth(slot.caption)*1.05>f.w)
-        issues.push('面板 '+f.id+' 空间不足，请缩短标题、减小字号或放大版面。');
-      const area={x:f.x,y:f.y+(showLine?line:0),w:f.w,h:Math.max(.1,h)};
-      let box=null,source=null;
-      if(photo){
-        const scale=(slot.fit==='contain'?Math.min:Math.max)(area.w/photo.w,area.h/photo.h);
-        const w=Math.min(photo.w*scale,area.w),hh=Math.min(photo.h*scale,area.h);
-        box={x:area.x+(area.w-w)/2,y:area.y+(area.h-hh)/2,w,h:hh};
-        const sw=Math.min(photo.w,w/scale),sh=Math.min(photo.h,hh/scale);
-        source={x:(photo.w-sw)*slot.x/100,y:(photo.h-sh)*slot.y/100,w:sw,h:sh};
-      }
-      return {...f,tag,offset,slot,area,box,source};
-    });
-    const missing=frames.filter(f=>!f.box).length;
-    return {frames,missing,issues,line,fg:state.theme==='dark'?'#ffffff':'#192d39',
-            bg:state.theme==='dark'?'#162e3a':state.theme==='light'?'#ffffff':'transparent'};
-  }
+  function scene(){return FigureScene.compose(state,textWidth)}
   function attrs({x,y,w,h}){
     return 'x="'+num(x)+'" y="'+num(y)+'" width="'+num(w)+'" height="'+num(h)+'"';
   }
-  function drawScene(s,prepared=null) {
-    const preview=!prepared;
+  function drawScene(s,prepared) {
     const out=['<rect width="100%" height="100%" fill="'+s.bg+'"/>'];
     for(const [i,f] of s.frames.entries()){
-      const {area,box,slot,source}=f;
-      out.push(preview?'<g role="button" tabindex="0" aria-label="面板 '+f.id+'" data-panel="'+i+'">':'<g>');
-      if(preview)out.push('<rect '+attrs(f)+' fill="transparent"/>');
+      out.push('<g>');
       const baseline=f.y+state.pt*mm*1.07;
       const textStyle=' y="'+num(baseline)+'" fill="'+s.fg+'" font-family="Arial,sans-serif" font-size="'+num(state.pt*mm)+'"';
       if(f.tag)out.push('<text x="'+num(f.x)+'"'+textStyle+' font-weight="bold">'+f.tag+'</text>');
-      if(slot.caption)out.push('<text x="'+num(f.x+f.offset)+'"'+textStyle+'>'+escape(slot.caption)+'</text>');
-      if(!box){
-        if(preview){
-          const fs=Math.min(5,area.w*.22,area.h*.28);
-          out.push('<rect class="mc-blank" '+attrs(area)+' fill="#f2f5f6" stroke="#c2cecf" stroke-width=".24" stroke-dasharray="1 1"/>',
-              '<text x="'+num(area.x+area.w/2)+'" y="'+num(area.y+area.h/2+fs*.32)+'" fill="#537670" text-anchor="middle" font-size="'+fs+'">＋ '+f.id+'</text>');
-        }
-      }else if(preview){
-        const scale=box.w/source.w;
-        const full={x:box.x-source.x*scale,y:box.y-source.y*scale,w:slot.photo.w*scale,h:slot.photo.h*scale};
-        out.push('<clipPath id="mcClip'+i+'"><rect '+attrs(box)+'/></clipPath>',
-          '<image '+attrs(full)+' clip-path="url(#mcClip'+i+')" preserveAspectRatio="none" href="'+slot.photo.url+'"/>');
-      }else{
-        out.push('<image '+attrs(box)+' preserveAspectRatio="none" xlink:href="'+prepared[i]+'"/>');
-      }
-      if(preview)out.push('<rect class="mc-outline" '+attrs(f)+' fill="none" stroke="#099582" stroke-width="2" vector-effect="non-scaling-stroke"/>');
-      out.push('</g>');
+      if(f.slot.caption)out.push('<text x="'+num(f.x+f.offset)+'"'+textStyle+'>'+escape(f.slot.caption)+'</text>');
+      out.push('<image '+attrs(f.box)+' preserveAspectRatio="none" xlink:href="'+prepared[i]+'"/></g>');
     }
-    if(preview)return out.join('');
     return '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="'+state.width+'mm" height="'+state.height+'mm" viewBox="0 0 '+state.width+' '+state.height+'">'+out.join('')+'</svg>';
   }
-  function render(selectionOnly=false) {
-    const s=scene(),n=s.frames.length,item=current();
-    // Keep image nodes and focus stable while moving between panels.
-    if(!selectionOnly){
-      view.setAttribute('viewBox','0 0 '+state.width+' '+state.height);
-      view.style.aspectRatio=state.width+'/'+state.height;
-      view.style.background=state.theme==='clear'?'#fafafa':'white';
-      view.innerHTML=drawScene(s);
-    }
-    for(const g of view.querySelectorAll('[data-panel]'))
-      g.setAttribute('aria-pressed',String(Number(g.dataset.panel)===selected));
-    for(const b of get('PickTemplates').children)b.setAttribute('aria-pressed',String(b.dataset.pattern===state.pattern));
-    const pattern=Mosaic.templates.find(t=>t.pattern===state.pattern);
-    get('Current').textContent=(pattern?.name||'自定义布局')+'　·　'+n+' 个面板';
-    get('Arrange').disabled=!state.slots.some(s=>s.photo);
-    if(!selectionOnly)get('Pattern').value=state.pattern;
-    get('Count').textContent=state.width+' × '+state.height+' mm　已放入 '+(n-s.missing)+' / '+n+' 张';
-    for(const k of [...Object.keys(limits),'dpi','theme','labels'])get(upper(k)).value=state[k];
-    const sizeId=state.width+'x'+state.height;
-    get('Size').value=[...get('Size').options].some(v=>v.value===sizeId)?sizeId:'';
+  function updateProofRows(){
+    if(!proof||!get('Proof').open)return;
+    get('ProofRows').innerHTML=proof.panels.map((p,i)=>{
+      const size=p.requiredPx;
+      const visible=p.cropped?(p.visiblePercent>99.9?'>99.9%':p.visiblePercent.toFixed(1)+'%'):'100%';
+      return '<tr><td><button data-index="'+i+'" aria-pressed="'+(i===selected)+'">'+p.id+'</button></td>'+
+        (p.missing?'<td colspan="3">待填入</td>':'<td data-low="'+p.lowDpi+'">'+Math.floor(p.dpi)+(p.lowDpi?' · 偏低':'')+
+         '</td><td>'+visible+'</td><td>'+size.w+' × '+size.h+'</td>')+'</tr>';
+    }).join('');
+  }
+  get('Proof').ontoggle=updateProofRows;
+  get('ProofRows').onclick=e=>{
+    const b=e.target.closest('button[data-index]');
+    if(b)choose(Number(b.dataset.index),true);
+  };
+  function mark(i,active){
+    if(i<0)return;
+    const selector='[data-panel="'+i+'"]';
+    for(const node of [view.querySelector(selector),get('Tray').querySelector(selector),
+                       get('ProofRows').querySelector('[data-index="'+i+'"]')])
+      if(node)node.setAttribute('aria-pressed',String(active));
+  }
+  function showSelection(){
+    const item=current(), n=rendered.frames.length;
+    mark(highlighted,false);mark(selected,true);highlighted=selected;
     for(const k of ['caption','fit','x','y'])get(upper(k)).value=item[k];
     get('Focus').hidden=item.fit!=='cover';
-    const spareIndex=state.slots.slice(n,selected).filter(s=>s.photo).length+1;
-    get('Selected').textContent=selected<n?'面板 '+s.frames[selected].id:'候选位 '+spareIndex;
+    get('Selected').textContent=selected<n?'面板 '+rendered.frames[selected].id:'候选位 '+(selected-n+1);
     get('Back').disabled=!selected;
     get('Next').disabled=selected===state.slots.length-1;
     get('Remove').disabled=!item.photo&&!item.caption;
     get('Replace').textContent=item.photo?'替换图片':'选择图片';
-    const dpiHere=selected<n&&item.photo?Math.floor(s.frames[selected].source.w/s.frames[selected].box.w*25.4):null;
+    const dpiHere=proof.panels[selected]?.dpi;
     get('ImageInfo').textContent=item.photo?item.photo.name+' · '+item.photo.w+' × '+item.photo.h+' px'+
-      (dpiHere!==null?' · 约 '+dpiHere+' DPI':''):'支持 PNG、JPEG、WebP 图片。';
+      (dpiHere!=null?' · 约 '+Math.floor(dpiHere)+' DPI':''):'支持 PNG、JPEG、WebP 图片。';
+  }
+  function render() {
+    const s=scene(),n=s.frames.length;
+    rendered=s;
+    proof=FigureProof.inspect(state,s);
+    preview.render(s,state);
+    for(const b of get('PickTemplates').children)b.setAttribute('aria-pressed',String(b.dataset.pattern===state.pattern));
+    const pattern=Mosaic.templates.find(t=>t.pattern===state.pattern);
+    get('Current').textContent=(pattern?.name||'自定义布局')+'　·　'+n+' 个面板';
+    get('Arrange').disabled=!state.slots.some(s=>s.photo);
+    get('Pattern').value=state.pattern;
+    get('Count').textContent=state.width+' × '+state.height+' mm　已放入 '+(n-s.missing)+' / '+n+' 张';
+    for(const k of [...Object.keys(limits),'dpi','theme','labels'])get(upper(k)).value=state[k];
+    const sizeId=state.width+'x'+state.height;
+    get('Size').value=[...get('Size').options].some(v=>v.value===sizeId)?sizeId:'';
     get('Undo').disabled=!undo.length;get('Redo').disabled=!redo.length;
     const tray=get('Tray');
-    if(!selectionOnly)tray.replaceChildren();
+    const keys=state.slots.map((slot,i)=>(s.frames[i]?.id||'-')+':'+(slot.photo?.url||''));
+    const changed=keys.length!==trayKeys.length||keys.some((key,i)=>key!==trayKeys[i]);
+    if(changed)tray.replaceChildren();
+    trayKeys=keys;
     let spare=0;
     state.slots.forEach((slot,i)=>{
-      if(!slot.photo&&i>=n)return;
-      if(selectionOnly){
-        tray.querySelector('[data-panel="'+i+'"]').setAttribute('aria-pressed',String(i===selected));
-        if(i>=n)spare++;
-        return;
-      }
+      if(i>=n)spare++;
+      if(!changed)return;
       const button=document.createElement('button');
       button.dataset.panel=i;
       button.setAttribute('aria-pressed',String(i===selected));
-      button.textContent=i<n?s.frames[i].id:'候选 '+(++spare);
+      button.textContent=i<n?s.frames[i].id:'候选 '+spare+(slot.photo?'':' · 仅标题');
       if(i>=n)button.className='spare';
       if(slot.photo){
         const img=new Image();img.draggable=false;img.src=slot.photo.url;img.alt='';
@@ -1998,9 +2433,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = MosaicExpo
     });
     const disabled=s.missing>0||s.issues.length>0;
     get('Hint').classList.toggle('problem',!!s.issues.length);
-    const cropped=s.frames.filter(f=>f.slot.photo&&f.slot.fit==='cover').length;
+    const {cropped,lowDpi,placed}=proof.summary;
+    get('Proof').classList.toggle('caution',lowDpi>0);
+    get('ProofSummary').textContent=placed?
+      (lowDpi?lowDpi+' 张低于 '+state.dpi+' DPI':'已放入的图片均达到 '+state.dpi+' DPI'):'等待图片';
+    updateProofRows();
+    showSelection();
     get('Hint').textContent=(s.issues[0]||(s.missing?'还需 '+s.missing+' 张图，可双击空位填入。':'版式已填满。'))+
-      (spare?' 候选区 '+spare+' 张不会导出。':'')+(cropped?' '+cropped+' 张使用裁剪，请检查刻度和比例尺。':'');
+      (spare?' 候选区 '+spare+' 项不会导出。':'')+(cropped?' '+cropped+' 张使用裁剪，请检查刻度和比例尺。':'');
     for(const k of ['Png','Copy','Svg','Pptx'])get(k).disabled=disabled;
     get('Metrics').classList.remove('problem');
     try{
@@ -2048,14 +2488,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = MosaicExpo
     return deck.write({outputType:'blob',compression:true});
   }
   async function output(kind){
-    const s=scene(),images=[];
+    const s=scene();
     if(s.issues.length||s.missing)err('请先填满当前版式并解决排版提示。');
-    let bytes=0;
-    for(const f of s.frames){
-      const uri=await prepare(f);
-      if((bytes+=uri.length)>120*1024**2)err('图片展开后过大，请减少图片或降低输入分辨率。');
-      images.push(uri);
-    }
+    const images=await rasters.prepare(s.frames,prepare,(done,total)=>{
+      if(done===total||done%4===0)say('正在准备图片 '+done+' / '+total+'…');
+    });
     if(kind==='Pptx')return pptx(s,images);
     const svg=drawScene(s,images);
     if(kind==='Svg')return new Blob([svg],{type:'image/svg+xml;charset=utf-8'});

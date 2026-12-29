@@ -1,0 +1,68 @@
+{
+  "benchmark": "collage-v1",
+  "html_sha256": "5b62dd2f11559eb665fe985861c9ddcbc223bbad0cd60010815a82347fba0e63",
+  "browser": "Chromium 156.0.8078.79",
+  "viewport": {
+    "width": 1440,
+    "height": 1024
+  },
+  "elapsed_s": 7.03,
+  "workload": {
+    "pictures": 26,
+    "width_px": 640,
+    "height_px": 400,
+    "page_mm": [
+      180,
+      120
+    ],
+    "input_png_bytes": 673953
+  },
+  "measurement": "UI event + synchronous layout, no final paint. SVG click to idle, no file I/O. Caption edits occur before SVG timing. Nearest-rank P95.",
+  "results": {
+    "select_panel": {
+      "samples": 78,
+      "warmup": 26,
+      "median_ms": 1.3,
+      "p95_ms": 2.4
+    },
+    "mode_roundtrip": {
+      "samples": 20,
+      "warmup": 4,
+      "median_ms": 0.7,
+      "p95_ms": 1.2
+    },
+    "edit_caption": {
+      "samples": 40,
+      "warmup": 8,
+      "median_ms": 3.3,
+      "p95_ms": 5.1
+    },
+    "edit_font_pt": {
+      "samples": 40,
+      "warmup": 8,
+      "median_ms": 4.95,
+      "p95_ms": 7.6
+    },
+    "svg_first": {
+      "samples": 1,
+      "warmup": 0,
+      "median_ms": 252.2,
+      "p95_ms": 252.2,
+      "median_canvas_to_blob_calls": 26
+    },
+    "svg_repeat": {
+      "samples": 20,
+      "warmup": 2,
+      "median_ms": 7.9,
+      "p95_ms": 13.3,
+      "median_canvas_to_blob_calls": 0.0
+    },
+    "svg_after_caption": {
+      "samples": 20,
+      "warmup": 2,
+      "median_ms": 12.25,
+      "p95_ms": 16.1,
+      "median_canvas_to_blob_calls": 0.0
+    }
+  }
+}
