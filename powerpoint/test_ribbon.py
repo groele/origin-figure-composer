@@ -61,6 +61,8 @@ class SourceChecks(unittest.TestCase):
         buttons = tab.findall('u:group/u:button', {'u': UI})
         self.assertEqual([b.get('onAction') for b in buttons], CALLBACKS)
         source = (HERE / 'FigureLink.bas').read_text(encoding='ascii')
+        self.assertIn('ppShapeFormatPNG, scaleW, scaleH, ppRelativeToSlide', source)
+        self.assertNotIn('ppScaleXY', source)
         for button in buttons:
             self.assertTrue(button.get('label'))
             self.assertRegex(source, r'(?im)^Public Sub '+button.get('onAction')+

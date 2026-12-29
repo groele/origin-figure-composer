@@ -59,7 +59,7 @@ Public Sub FLWorkbench()
     If StrComp(Mid$(html, InStrRev(html, "\") + 1), "Workbench.html", vbTextCompare) <> 0 Then
         FLFail "Choose the Workbench.html file supplied with the toolkit."
     End If
-    deck.FollowHyperlink Address:=html, NewWindow:=msoTrue
+    deck.FollowHyperlink Address:=html, NewWindow:=True
     Exit Sub
 Failed:
     MsgBox "Could not open the workbench. " & Err.Description, vbExclamation, FL_TITLE
@@ -226,7 +226,7 @@ Public Sub FLExport()
         If Len(Dir$(pending, vbReadOnly Or vbHidden Or vbSystem Or vbDirectory)) <> 0 Then
             FLFail "A temporary file already exists."
         End If
-        ordered(i).Export pending, ppShapeFormatPNG, scaleW, scaleH, ppScaleXY
+        ordered(i).Export pending, ppShapeFormatPNG, scaleW, scaleH, ppRelativeToSlide
         If FileLen(pending) < 33 Then FLFail "PowerPoint returned an incomplete image."
         ' Name refuses to replace a destination created by another process.
         Name pending As destination
