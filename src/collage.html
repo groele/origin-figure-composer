@@ -1,0 +1,90 @@
+<div id="collage" hidden>
+<div class="mc-bar">
+  <button class="go" id="mcAdd">＋ 添加图片</button>
+  <input type="file" id="mcFiles" multiple hidden accept=".png,.jpeg,.jpg,.webp,.pptx,.docx,.xlsx">
+  <button id="mcOffice">从 Office 提取</button>
+  <input type="file" id="mcOfficeFile" hidden accept=".pptx,.docx,.xlsx">
+  <span class="mc-spacer"></span>
+  <button id="mcUndo">撤销</button><button id="mcRedo">重做</button>
+  <button id="mcLoad">打开拼图</button><input type="file" id="mcLoadFile" hidden accept=".json">
+  <button id="mcSave">保存拼图</button>
+</div>
+<div id="mcStatus" role="status" aria-live="polite"></div>
+<div class="mc-grid">
+<div class="mc-pane">
+  <h2>选择版式 <small>20 种</small></h2>
+  <div id="mcPickTemplates" aria-label="版式模板"></div>
+  <p class="note" id="mcCurrent"></p>
+  <button id="mcArrange" title="使用全部已导入图片，包括候选区，重新生成规则网格">按全部图片排版</button>
+  <details id="mcCustom"><summary>自定义跨格布局</summary>
+    <p class="note">每行等长，用 A–Z 表示面板，重复字母合并为矩形，点号留空。用换行或 / 分行。</p>
+    <textarea rows="3" id="mcPattern" aria-label="自定义布局" spellcheck="false" maxlength="100"></textarea>
+    <button id="mcUsePattern">应用自定义布局</button>
+  </details>
+  <h3 class="divider">纸张与幻灯片</h3>
+  <label>成品尺寸
+  <select id="mcSize">
+    <option value="180x120">论文双栏　180 × 120 mm</option>
+    <option value="85x115">论文单栏　85 × 115 mm</option>
+    <option value="338.67x190.5">PowerPoint　16∶9</option>
+    <option value="254x190.5">PowerPoint　4∶3</option>
+    <option value="210x297">A4 纵向</option>
+    <option value="297x210">A4 横向</option>
+    <option value="180x180">方形　180 × 180 mm</option>
+    <option value="" disabled>自定义</option>
+  </select></label>
+  <div class="two">
+    <label>宽度 mm<input type="number" min="26" max="1000" step="0.01" id="mcWidth"></label>
+    <label>高度 mm<input type="number" min="26" max="1000" step="0.01" id="mcHeight"></label>
+    <label>边距 mm<input type="number" min="0" max="200" step="0.1" id="mcMargin"></label>
+    <label>间距 mm<input type="number" min="0" max="200" step="0.1" id="mcGap"></label>
+  </div>
+</div>
+<div class="mc-pane mc-center">
+  <div class="mc-top"><h2>拼图预览</h2><span id="mcCount"></span></div>
+  <div id="mcDrop">
+    <svg id="mcView" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="点击框选择面板，双击添加或替换图片"></svg>
+  </div>
+  <div class="mc-inner">
+    <p id="mcHint"></p>
+    <div id="mcTray" aria-label="图片顺序"></div>
+    <p class="note">单击选中，双击替换。可拖入文件、粘贴图片，或拖动缩略图交换位置。缩小版式会将多余图片放入候选区。点「按全部图片排版」可重新纳入候选图片。</p>
+    <div class="divider">
+      <h2>导出组图</h2>
+      <div class="mc-export"><button class="go" id="mcPptx">PowerPoint · PPTX</button>
+        <button id="mcSvg">SVG</button><button id="mcPng">PNG</button>
+        <button id="mcCopy">复制图片</button>
+        <select id="mcDpi" aria-label="位图输出 DPI"><option>96</option><option>150</option><option selected>300</option><option>600</option><option>1200</option></select><span class="note">DPI</span>
+      </div>
+      <p id="mcMetrics" class="note"></p>
+      <p class="note">PPTX 保留独立图片、编号与标题文本框。PNG 适用于 Word、WPS 和投稿，SVG 适用于 Inkscape 等矢量编辑器。位图内原有坐标和文字保持为像素。</p>
+    </div>
+  </div>
+</div>
+<div class="mc-pane">
+  <h2 id="mcSelected">面板 A</h2>
+  <div class="flex"><button id="mcReplace">选择图片</button><button id="mcRemove">移除</button></div>
+  <input type="file" id="mcReplacement" hidden accept=".png,.jpeg,.jpg,.webp">
+  <p id="mcImageInfo" class="note"></p>
+  <div class="flex"><button id="mcBack">向前移</button><button id="mcNext">向后移</button></div>
+  <label>面板标题<input id="mcCaption" type="text" placeholder="可选，最多 60 字符" maxlength="60"></label>
+  <label>图片适配<select id="mcFit"><option value="contain">完整显示 · 保留原比例</option><option value="cover">铺满裁剪 · 保留原比例</option></select></label>
+  <div id="mcFocus" hidden>
+    <label>裁剪位置 · 左右<input id="mcX" type="range" min="0" max="100" step="1"></label>
+    <label>裁剪位置 · 上下<input id="mcY" type="range" min="0" max="100" step="1"></label>
+    <p class="note">裁剪可能隐藏刻度或比例尺，请复核后导出。</p>
+  </div>
+  <button id="mcApplyFit">全部使用此适配方式</button>
+  <h3 class="divider">编号与文字</h3>
+  <div class="two">
+    <label>自动编号<select id="mcLabels"><option value="lower">(a)</option><option value="upper">A</option><option value="number">1</option><option value="none">无</option></select></label>
+    <label>字号 pt<input id="mcPt" type="number" min="5" max="60" step="1"></label>
+  </div>
+  <label>页面背景<select id="mcTheme"><option value="light">白色</option><option value="dark">深色</option><option value="clear">透明 · PPT 为白底</option></select></label>
+  <details class="divider"><summary>文件兼容与隐私</summary>
+    <p class="note">支持 PNG、JPEG、WebP。每次导入最多 26 张，图像文件合计上限 32 MiB。新版 Office 文件按媒体文件名顺序提取内嵌位图，不保留原排版。可能包含已裁剪部分和隐藏图片，分享前请检查。</p>
+    <p class="note">拼图方案包含全部原始图片和候选区。PNG、SVG、PPTX 仅导出当前版式的可见内容。工作台本地运行，不上传文件。</p>
+  </details>
+</div>
+</div>
+</div>

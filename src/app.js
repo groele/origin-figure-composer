@@ -21,6 +21,7 @@ function edit(fn){
 function rewind(a,b){if(a.length){keep(b);({o,index}=a.pop());message();sync()}}
 $('undo').onclick=()=>rewind(undo,redo);$('redo').onclick=()=>rewind(redo,undo);
 document.addEventListener('keydown',e=>{
+ if(document.body.classList.contains('isCollage'))return;
  if(e.isComposing||e.altKey||e.target.closest('input:not([type=checkbox]),textarea,select,[contenteditable]'))return;
  if(!e.ctrlKey&&!e.metaKey)return;
  const key=e.key.toLowerCase();
@@ -33,6 +34,49 @@ for (const [id,n] of [['six',6],['four',4],['two',2]]) $(id).onclick=()=>edit(()
 const limits=k=>['rows','cols'].includes(k)?[1,8,1]:[['width','height'].includes(k)?1:0,1000,.1];
 const valid=(k,n)=>{let [a,b,s]=limits(k);return Number.isFinite(n)&&n>=a&&n<=b&&(s===1?Number.isInteger(n):Number.isInteger(n*10))};
 function resize(){const n=o.cols*o.rows;o.panels.length=Math.min(o.panels.length,n);while(o.panels.length<n){let i=o.panels.length;while(o.panels.some(p=>p.id.toLowerCase()===panel(i).id.toLowerCase()))i++;o.panels.push(panel(i))}index=Math.min(index,n-1)}
+// Apply the complete grid shape in one edit. Reducing rows before adding
+// columns in separate edits would silently discard part of a six-panel plan.
+function setGridShape(rows,cols){
+ const before=o.panels.length;
+ edit(()=>{o.rows=rows;o.cols=cols;resize()});
+ const change=o.panels.length-before;
+ $('gridHint').textContent=change<0?'已移除末尾 '+(-change)+' 个面板，可撤销。':
+  change>0?'已补充 '+change+' 个默认图名，请核对后导出。':'图名顺序和各图外伸量保持不变。';
+}
+for(let rows=1;rows<=4;rows++){
+ for(let cols=1;cols<=4;cols++){
+  $('gridPreset').add(new Option(rows+' × '+cols+'　'+(rows*cols)+' 张图',rows+'x'+cols));
+ }
+}
+$('gridPreset').onchange=()=>setGridShape(...$('gridPreset').value.split('x').map(Number));
+$('pagePreset').onchange=()=>edit(()=>{[o.width,o.height]=$('pagePreset').value.split('x').map(Number)});
+for(const id of ['portrait','landscape']){
+ $(id).onclick=()=>edit(()=>{[o.width,o.height]=[o.height,o.width]});
+}
+function syncQuickLayout(){
+ for(const [id,value] of [['gridPreset',o.rows+'x'+o.cols],['pagePreset',o.width+'x'+o.height]]){
+  const input=$(id);
+  input.value=Array.from(input.options).some(opt=>opt.value===value)?value:'';
+ }
+ $('gridHint').textContent='';
+ for(const id of ['portrait','landscape']){
+  const active=id==='portrait'?o.height>o.width:o.width>o.height;
+  $(id).setAttribute('aria-pressed',String(active));
+  $(id).disabled=active||o.height===o.width;
+  $(id).title=o.height===o.width?'正方形页面无需旋转':'互换页面宽高，保留行列与图名';
+ }
+}
+function syncOutButton(){
+ const source=o.panels[index];
+ const different=o.panels.filter(p=>Object.keys(sides).some(k=>source[k]!==p[k])).length;
+ $('applyOutAll').disabled=!different;
+ $('extendStatus').textContent=different?'将从 ('+label(index)+') 复制四边外伸量，覆盖 '+different+' 个面板的设置。可撤销。':
+  o.panels.length===1?'当前只有一个面板。':'全部面板的外伸量已一致。';
+}
+$('applyOutAll').onclick=()=>edit(()=>{
+ const source=o.panels[index];
+ for(const p of o.panels)for(const key of Object.keys(sides))p[key]=source[key];
+});
 function checkName(s){return typeof s==='string'&&/^[A-Za-z][A-Za-z0-9]{0,12}$/.test(s)}
 // Stage pasted names separately. Invalid or partial lists never reach the plan.
 function reviewBatch(){
@@ -90,7 +134,8 @@ for(const [g,items] of Object.entries(fields)){
   Object.assign(input,{id:g+k,type:'number',min,max,step});l.textContent=t;l.append(input);$(g).append(l);
   input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)input.blur()};
   input.onchange=()=>{const n=input.valueAsNumber;if(!valid(k,n)){message(t+'应在 '+min+' 至 '+max+' 之间，步长 '+step+'。已恢复原值。');sync();return}
-   edit(()=>{(g==='out'?o.panels[index]:o)[k]=n;if(k==='rows'||k==='cols')resize()})};
+   if(k==='rows'||k==='cols')setGridShape(k==='rows'?n:o.rows,k==='cols'?n:o.cols);
+   else edit(()=>{(g==='out'?o.panels[index]:o)[k]=n})};
  }
 }
 $('name').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)$('name').blur()};
@@ -106,6 +151,7 @@ function select(i){
  if(scheduled){sync();return}
  for(const k of Object.keys(sides))$('out'+k).value=o.panels[index][k];
  $('name').value=o.panels[i].id;$('selected').textContent='面板 ('+label(i)+')　/　'+o.panels.length;
+ syncOutButton();
  $('prev').disabled=!i;$('next').disabled=i===o.panels.length-1;
  for(const j of [was,i]){
   const active=j===i, color=!result.ok?'#ac4529':active?'#08786b':'#214356';
@@ -125,6 +171,7 @@ function select(i){
 function move(d){if(!o.panels[index+d])return;edit(()=>{[o.panels[index],o.panels[index+d]]=[o.panels[index+d],o.panels[index]];index+=d})}
 $('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);
 function sync(){
+ syncQuickLayout();syncOutButton();
  for(const [g,items] of Object.entries(fields))for(const k of Object.keys(items))$(g+k).value=(g==='out'?o.panels[index]:o)[k];
  $('name').value=o.panels[index].id;$('selected').textContent='面板 ('+label(index)+')　/　'+o.panels.length;
  $('auto').checked=o.auto;$('prev').disabled=!index;$('next').disabled=index===o.panels.length-1;

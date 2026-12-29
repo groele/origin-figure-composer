@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>科研组图助手 · 布局工作台</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'">
 <style>
 :root{--ink:#162e3a;--green:#096c62;--line:#d5e1e0;--red:#a54020}*{box-sizing:border-box}body{background:#f5f7f6;margin:0;color:var(--ink);font:14px/1.6 "Noto Sans CJK SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
 header{padding:17px max(3vw,18px);display:flex;align-items:center;gap:10px;background:#102f3c;color:white;flex-wrap:wrap}
@@ -22,18 +23,52 @@ input[aria-invalid=true],textarea[aria-invalid=true]{border-color:var(--red)!imp
 svg g[tabindex]:focus-visible{outline:1px dashed var(--green)}
 svg g[tabindex]:focus:not(:focus-visible){outline:none}
 #stats{overflow-wrap:anywhere}
+#quickLayout{display:grid;gap:8px;margin-top:12px}
+#quickLayout select{padding-inline:6px}
+#quickLayout .flex button[aria-pressed=true]{color:var(--green);background:#e7f3f0;border-color:#95b7ac}
+#quickLayout .flex button:disabled{opacity:1;cursor:default}
+#quickLayout .note,#extendStatus{margin:0}
+#applyOutAll{width:100%;margin-top:10px}
+#extendStatus{padding-top:5px}
+#gridHint{color:#40665e}
+#gridHint:empty{display:none}
+.sampleGrid button{padding-inline:6px;font-size:13px}
 aside:last-child>div{min-width:0}
 @media(max-width:710px){
  header{gap:8px}button{min-height:40px}input:not([type=checkbox]),#batchNames{font-size:16px}
  .flex button{min-width:0}.canvas-head{padding:12px}.note{font-size:13px}
 }
+/*COLLAGE_STYLE*/
 </style></head><body>
-<header><b>科研组图助手</b><small>布局工作台　0.3.0 · 离线原型</small><span class="spacer"></span>
+<header><b>科研组图助手</b><small>布局工作台　0.3.0 · 离线原型</small>
+<nav id="modeBar" aria-label="工具切换"><button id="tabOrigin" aria-pressed="true">Origin 组图</button><button id="tabCollage" aria-pressed="false">图片拼图与 PPT</button></nav><span class="spacer"></span>
 <button id="undo">撤销</button><button id="redo">重做</button><button id="load">打开方案</button><input type="file" accept=".json" id="file" hidden style="display:none"><button id="save">保存方案</button></header>
 <div id="alert" role="alert" hidden></div>
 <main>
 <aside><h2>页面与网格 <small> / mm</small></h2>
-<div class="flex"><button id="six">六联图</button><button id="four">四联图</button><button id="two">上下双图</button></div>
+<div class="flex sampleGrid"><button id="six">六联图</button><button id="four">四联图</button><button id="two">上下双图</button></div>
+<p class="note">上方按钮重置为示例。用下方选项调整现有方案。</p>
+<div id="quickLayout">
+<label>常用网格 · 行 × 列
+<select id="gridPreset" aria-describedby="gridHint"><option value="" disabled>自定义网格</option></select></label>
+<p class="note" id="gridHint" role="status"></p>
+<label>页面尺寸 · 宽 × 高
+<select id="pagePreset">
+ <option value="" disabled>自定义尺寸</option>
+ <optgroup label="论文示例 · 按期刊要求调整">
+  <option value="85x65">单栏　85 × 65</option>
+  <option value="85x140">单栏　85 × 140</option>
+  <option value="120x90">中栏　120 × 90</option>
+  <option value="180x96">双栏　180 × 96</option>
+  <option value="180x140">双栏　180 × 140</option>
+ </optgroup>
+ <optgroup label="打印">
+  <option value="210x297">A4 竖版　210 × 297</option>
+  <option value="297x210">A4 横版　297 × 210</option>
+ </optgroup>
+</select></label>
+<div class="flex" aria-label="页面方向" role="group"><button id="landscape">横版</button><button id="portrait">竖版</button></div>
+</div>
 <div class="two" id="page" style="margin-top:12px"></div>
 <h3>页面到轴框的距离</h3><div class="two" id="edge"></div>
 <h3>间距与保护空间</h3><div class="two" id="gap"></div>
@@ -65,6 +100,8 @@ aside:last-child>div{min-width:0}
 <p class="note">用英文字母开头，最多 13 位字母或数字。图名不能重复。修改短名保留当前位置的编号。</p>
 <div class="flex"><button id="prev">往前移</button><button id="next">往后移</button></div>
 <h3>文字外伸量 / mm</h3><div class="two" id="out"></div>
+<button id="applyOutAll" aria-describedby="extendStatus">应用到全部面板</button>
+<p class="note" id="extendStatus" role="status"></p>
 <button style="margin-top:12px;width:100%" id="long">模拟长刻度 22 mm</button>
 <p class="note">外伸量由你估计或测量，包含标题和图例。默认值为演示数据。</p></div>
 <div class="divider"><h2>Origin 验证</h2>
@@ -73,10 +110,16 @@ aside:last-child>div{min-width:0}
 <p class="note">源码未实机验证。仅在测试副本中用 Code Builder 编译，先执行 ofc_check; 检查，确认后执行 ofc_merge;。此页不会访问 Origin。默认仅控制轴框与缩放因子。若要试验统一字号，请参阅包内 native 操作说明。</p></div>
 <div class="divider"><details open><summary>建议试用流程</summary><p class="note">选六联图，点击 (c)，模拟长刻度。关闭自动调整查看冲突。重新开启后可转换为等间距，再导出参数。</p><p class="note">“保存方案”生成可重新打开的 layout.json。“导出参数”生成供原生验证的 grid.json。两者都只含已应用的设置。缩小网格会移除尾部面板。离开前请手动保存。</p><p class="note">离开输入框后可用 Ctrl / ⌘ + Z 撤销，按住 Shift 再按同一组合键重做。</p></details></div>
 </aside></main>
+<!--COLLAGE_BODY-->
 <footer class="note">本地运算　·　不上传文件　·　不包含实际绘图数据　·　Origin 实机验证待完成</footer>
 <script>
 /*ENGINE*/
 </script>
 <script>
 /*APP*/
+</script><script>
+/*OFFICE_VENDOR*/
+</script>
+<script>
+/*COLLAGE_TOOLS*/
 </script></body></html>

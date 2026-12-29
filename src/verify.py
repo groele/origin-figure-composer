@@ -18,8 +18,12 @@ if __name__ == "__main__":
     args = parser.parse_args()
     run(sys.executable, "-B", "src/work.py", "--check")
     run("node", "--check", "src/app.js")
+    run("node", "--check", "src/collage.js")
+    for module in ["mosaic", "mosaic-export", "image-header", "office-media"]:
+        run("node", "src/" + module + "-test.js")
     run("node", "src/engine-test.js")
     run("node", "src/property-test.js")
     run(sys.executable, "-B", "native/test_grid.py", "-v")
     if args.browser:
         run(sys.executable, "-B", "src/browser.py")
+        run(sys.executable, "-B", "src/collage-browser.py")

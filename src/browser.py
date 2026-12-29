@@ -5,7 +5,7 @@ from pathlib import Path
 import shutil
 import sys
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "native"))
@@ -117,7 +117,7 @@ def exercise(p):
     enter("pagecols", 8)
     enter("pagewidth", 450)
     enter("pageheight", 450)
-    p.wait_for_function("document.querySelectorAll('svg polyline').length===64")
+    expect(p.locator("#svg polyline")).to_have_count(64)
     assert p.is_disabled("#source")
     assert "(ab)" in p.inner_text("#tbl")
     p.click("#six")
@@ -126,6 +126,78 @@ def exercise(p):
     for width in [320, 360, 390, 710, 780, 1080, 1081, 1366]:
         p.set_viewport_size({"width": width, "height": 800})
         assert p.evaluate("document.documentElement.scrollWidth<=innerWidth"), width
+
+
+def test_quick_layout(p):
+    """Exercise the Origin controls independently of the sample reset buttons."""
+    def enter(key, value):
+        p.fill("#" + key, str(value))
+        p.press("#" + key, "Enter")
+
+    def saved_plan():
+        with p.expect_download() as dl:
+            p.click("#save")
+        return json.loads(dl.value.path().read_text(encoding="utf-8"))["plan"]
+
+    def dimensions(width, height):
+        assert p.input_value("#pagewidth") == str(width)
+        assert p.input_value("#pageheight") == str(height)
+        assert p.is_disabled("#landscape") == (width >= height)
+        assert p.is_disabled("#portrait") == (height >= width)
+
+    assert p.input_value("#gridPreset") == "2x3"
+    assert p.input_value("#pagePreset") == "180x96"
+    assert p.is_disabled("#applyOutAll")
+    enter("name", "Custom3")
+    edges = {"left": 18, "right": 4, "top": 5, "bottom": 9}
+    for side, value in edges.items():
+        enter("out" + side, value)
+    before = saved_plan()
+    assert before["panels"][2] == {"id": "Custom3", **edges}
+    p.click("#applyOutAll")
+    assert p.is_disabled("#applyOutAll")
+    after = saved_plan()
+    assert after["panels"] == [{"id": panel["id"], **edges} for panel in before["panels"]]
+    p.click("#undo")
+    assert saved_plan() == before
+    p.click("#redo")
+    assert saved_plan() == after
+    p.click("#undo")
+
+    # Changing both dimensions at once must not temporarily drop a panel.
+    p.select_option("#gridPreset", "3x2")
+    assert saved_plan() == {**before, "rows": 3, "cols": 2}
+    p.select_option("#gridPreset", "1x2")
+    assert p.input_value("#name") == "Graph2"
+    assert "移除" in p.inner_text("#gridHint")
+    p.click("#undo")
+    assert p.input_value("#name") == "Custom3"
+    assert p.input_value("#gridPreset") == "3x2"
+    assert saved_plan()["panels"] == before["panels"]
+
+    for width, height in [(85, 65), (85, 140), (120, 90), (180, 96), (180, 140),
+                          (297, 210), (210, 297)]:
+        p.select_option("#pagePreset", f"{width}x{height}")
+        dimensions(width, height)
+    p.click("#landscape")
+    dimensions(297, 210)
+    assert p.input_value("#pagePreset") == "297x210"
+    p.click("#portrait")
+    dimensions(210, 297)
+    p.click("#undo")
+    dimensions(297, 210)
+    assert saved_plan() == {**before, "rows": 3, "cols": 2, "width": 297, "height": 210}
+    enter("pagewidth", 210)
+    dimensions(210, 210)
+    assert p.input_value("#pagePreset") == ""
+
+    for rows in range(1, 5):
+        for cols in range(1, 5):
+            p.select_option("#gridPreset", f"{rows}x{cols}")
+            assert (p.input_value("#pagerows"), p.input_value("#pagecols")) == (str(rows), str(cols))
+            expect(p.locator("#svg g[data-i]")).to_have_count(rows * cols)
+            dimensions(210, 210)
+    assert len({x["id"] for x in saved_plan()["panels"]}) == 16
 
 
 def test_design(p):
@@ -145,7 +217,8 @@ if __name__ == "__main__":
     with sync_playwright() as pw:
         executable = os.environ.get("OFC_CHROMIUM") or shutil.which("chromium")
         browser = pw.chromium.launch(executable_path=executable)
-        for filename, test in [("Workbench.html", exercise), ("Origin-Figure-Design.html", test_design)]:
+        for filename, test in [("Workbench.html", exercise), ("Workbench.html", test_quick_layout),
+                               ("Origin-Figure-Design.html", test_design)]:
             page = browser.new_page(viewport={"width": 1440, "height": 1050})
             page.set_default_timeout(5000)
             errors = []
@@ -154,6 +227,6 @@ if __name__ == "__main__":
             page.set_content((ROOT / filename).read_text(encoding="utf-8"))
             test(page)
             assert not errors, errors
-            print("Passed", filename)
+            print("Passed", filename, test.__name__)
             page.close()
         browser.close()

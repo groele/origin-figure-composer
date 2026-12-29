@@ -1,5 +1,6 @@
 """Build or check the standalone offline page. No browser or network required."""
 import argparse
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -21,7 +22,21 @@ def build():
     code = json.dumps(template).replace("<", r"\u003c")
     parts = {"ENGINE": read("src/engine.js"),
              "APP": "const C_TEMPLATE=" + code + ";\n" + read("src/app.js")}
+    notices = read("vendor/NOTICES.txt")
+    if "*/" in notices:
+        raise ValueError("Invalid vendor notice")
+    bundle = read("vendor/pptxgen.bundle.js")
+    expected = re.search(r"^Distributed SHA-256\n([a-f0-9]{64})$", notices, re.M)
+    if not expected or hashlib.sha256(bundle.encode("utf-8")).hexdigest() != expected[1]:
+        raise ValueError("PowerPoint bundle differs from vendor/NOTICES.txt")
+    parts["OFFICE_VENDOR"] = "/*\n" + notices + "\n*/\n" + bundle
+    parts["COLLAGE_TOOLS"] = "\n".join(read("src/" + name + ".js") for name in
+                                          ("mosaic", "image-header", "office-media", "mosaic-export", "collage"))
+    parts["COLLAGE_STYLE"] = read("src/collage.css")
     page = read("src/workbench.html")
+    if page.count("<!--COLLAGE_BODY-->") != 1:
+        raise ValueError("Missing collage markup slot")
+    page = page.replace("<!--COLLAGE_BODY-->", read("src/collage.html"))
     for name, content in parts.items():
         marker = f"/*{name}*/"
         if page.count(marker) != 1 or "</script" in content.lower():

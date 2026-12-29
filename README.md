@@ -1,12 +1,33 @@
 # 科研组图助手 0.3.0
 
-**Origin Figure Composer** 是可离线使用的科研组图工作台。按物理尺寸排列坐标轴框，检查长刻度与图例所需空间，导出排版坐标或生成 Origin C 验证源码。
+**Origin Figure Composer** 可以按毫米规划 Origin 坐标轴框，也可以把来自不同软件的图片拼成一张科研图，导出可继续排版的 PowerPoint 幻灯片。
 
-直接下载并打开 [Workbench.html](Workbench.html) 即可使用。这个版本包含实验性原生源码，尚无可安装的 OPX。真实图形需要 Windows Origin 在测试工程副本中验证。
+从 [最新发布页](https://github.com/groele/origin-figure-composer/releases/latest) 下载 Source code (zip)，解压并用新版桌面 Chrome 或 Edge 打开 **Workbench.html**。只保留这一个 HTML 文件也能离线使用。无需安装 Office 或 Origin 即可拼图。Origin 原生部分提供实验性源码，尚无可安装的 OPX。
 
-[原生操作说明](native/README.md) · [总体设计](Origin-Figure-Design.md) · [测试结果](TESTS.md)
+[原生操作说明](native/README.md) · [总体设计](Origin-Figure-Design.md) · [测试结果](TESTS.md) · [变更记录](CHANGELOG.md)
 
-## 先体验布局
+## 图片拼图与 PPT
+
+1. 点击顶部「图片拼图与 PPT」，添加 PNG、JPEG 或 WebP 静态图片。支持拖入文件、粘贴图片，或点击「从 Office 提取」选择一份 PPTX、DOCX、XLSX。
+2. 从 20 种版式中选择主图、对照或多联图，或点「按全部图片排版」生成规则网格。自定义布局中，`AAB/AAC` 表示左侧一张跨两行的大图，右侧上下两张小图。用 `.` 留空，重复字母须连成矩形。最多 8 行 × 8 列、26 张图片。
+3. 选择论文、A4、PowerPoint 宽屏或标准尺寸，按毫米调整页面、边距和间距。双击面板可替换图片，拖动缩略图可交换位置。默认等比完整显示，选择「铺满裁剪」后可调焦点。注意核对刻度、图例和比例尺。
+4. 设定统一的编号与标题字号。选择面板可查看源图在当前排版下的估算 DPI。图片内部的文字、曲线和坐标轴仍为像素。若要统一这些字号，请先在源软件中按预定成品尺寸处理。
+5. 检查所有面板都已填满。点击「PowerPoint · PPTX」可得到一页幻灯片，在 PowerPoint 中分别移动图片、编辑编号与标题，或将这些对象复制到已有演示文稿。跨机器打开时请复核字体替换和文字宽度。
+
+| 软件或场景 | 交换方式 | 保留的内容 |
+|---|---|---|
+| PowerPoint、Word、Excel | 读取 .pptx、.docx、.xlsx | 按包内媒体文件名排列的内嵌位图。原文档中的页面顺序、裁剪、图表数据和文字框不会还原 |
+| PowerPoint、兼容的演示软件 | 导出 .pptx | 一页、独立图片与文字框，按所选页面尺寸输出，透明背景转白底 |
+| Word、WPS、投稿系统 | 导出 .png 或复制图片 | 扁平位图，96、150、300、600、1200 DPI 可选。浏览器拒绝剪贴板权限时请下载后插入 |
+| Inkscape 等矢量编辑器 | 导出 .svg | 嵌入位图和可编辑的编号、标题文本，保留毫米页面尺寸 |
+
+**分享前请检查**。Office 提取可能包括隐藏图片、装饰素材和原先被裁掉的内容。缩减版式时，多余图片放入候选区。PPTX、SVG 和 PNG 只输出当前面板，图片按可见区域重新编码。保存的 `collage.json` 则包含全部原图、文件名和候选区，适合自己续编。工作台本地运算，不上传文件，关闭前请主动保存。
+
+**文件限制**。每份 Office 文档最多 128 MiB，支持常规、未加密的新版文件，跳过外部链接，不支持旧版 .ppt、.doc、.xls、宏、动画和矢量媒体提取。读取压缩媒体需要浏览器支持 `DecompressionStream('deflate-raw')`。每份拼图的原图合计上限 32 MiB、9600 万像素。单图及 PNG 输出上限为 3200 万像素，长边上限 16384 像素。大图重新编码后体积可能增大，若触及内存限制请降低原图分辨率或拆分拼图。提高导出 DPI 无法补回原图细节。
+
+## Origin 组图
+
+可直接选 16 种常用网格和 7 种页面尺寸，切换横竖版，或使用「应用到全部面板」复制所选图的四边外伸量。使用快捷网格改变行列时，现有图名与外伸量按顺序保留，缩减格数会移除末尾面板，可以撤销。上方的示例按钮会重置方案。
 
 1. 用桌面浏览器打开 Workbench.html，无需安装依赖。预览中是示意曲线，浏览器不读取工程。
 2. 默认六联图的轴框为 42 × 32 mm。点击 (c) 和“模拟长刻度”，第二道列间距会从 18 增至 27 mm，框宽变为 39 mm。把锁定宽度设成 42，系统会提示页面至少要 189 mm。撤销可回到上一步。
@@ -25,31 +46,29 @@
 
 Origin-Figure-Design.html 提供可互动的设计说明，Origin-Figure-Design.md 可维护。文档中 P0 至 V2 是规划。现有原型只实现其中一部分。模板版本迁移、真实外边界自动测量、原生图窗预览、图源自动恢复、字体替换识别、PDF 验收和 OPX 安装尚未完成。
 
-当前核心计算在浏览器中执行，Origin C 只消费指定网格并检查结果。后续原生实现应共享几何测试样本，遇到输出差异须显式报告。工程与数据另行归档。开源参考、许可与采用边界详见设计第 09 节。包内未捆绑第三方运行库。
+当前核心计算在浏览器中执行，Origin C 只消费指定网格并检查结果。后续原生实现应共享几何测试样本，遇到输出差异须显式报告。工程与数据另行归档。开源参考、许可与采用边界详见设计第 09 节。离线页面内置 [PptxGenJS 4.0.1](https://github.com/gitbrent/PptxGenJS) 及其打包依赖，来源、校验值与许可详见 [第三方声明](vendor/NOTICES.txt)。早期设计文档中的依赖和功能范围以当时原型为准。
 
 ## 数据和文件
 
 | 文件 | 用途 |
 |---|---|
-| layout.json | 保存和重新打开工作台方案，保留各面板外伸量和字号偏好 |
+| collage.json | 独立的 OFC-collage-1 图片拼图方案，含全部原图和候选区 |
+| layout.json | 保存和重新打开 Origin 规划方案，保留各面板外伸量和字号偏好 |
 | grid.json | 供原生代码生成器使用的规则网格，不包含字号或实际研究数据 |
 | frames.csv | 以毫米导出轴框坐标与尺寸 |
 | MyFigureGrid.c | 含图窗名称和排版参数的 Origin C 实验代码，运行前须核对目标工程 |
 
-图号 (a)、(b) 只在工作台标识位置。实际科研数据、预览图中的示意曲线、自动编号不会写进导出的 C 文件。页面检查通过只代表几何空间符合输入值。
+在 Origin 组图模式中，图号 (a)、(b) 只在工作台标识位置。实际科研数据、预览图中的示意曲线、自动编号不会写进导出的 C 文件。页面检查通过只代表几何空间符合输入值。
 
 ## 开发与复测
 
-在解压后的 OriginFigure 目录中执行。工作台的组成文件位于 src，Python 构建脚本会重建 Workbench.html，编辑时以 src 下的文件及 native/FigureGrid.c 为准。
+在解压后的 OriginFigure 目录中执行。工作台的组成文件位于 src，Python 构建脚本会重建 Workbench.html，编辑时以 src 下的文件、native/FigureGrid.c 及 vendor 下的依赖和许可为准。
 
 ~~~text
 python src/work.py
 python src/work.py --check
-node src/engine-test.js
-node src/property-test.js
-python -B native/test_grid.py
+python -B src/verify.py
+python -B src/verify.py --browser
 ~~~
 
-可选浏览器回归脚本为 src/browser.py，需要 Python Playwright 和 Chromium。可执行 `python -B src/browser.py`。默认为系统 chromium 或 Playwright 安装的 Chromium，也可用环境变量 OFC_CHROMIUM 指定路径。使用 Node.js 20 及以上版本运行几何测试，推荐 Python 3.12。测试记录与限制见 TESTS.md。
-
-一条命令检查当前版本可用 `python -B src/verify.py`，加上 `--browser` 同时运行浏览器回归。两种检查都不会启动 Origin。
+推荐 Node.js 20 及以上版本与 Python 3.12。默认检查不需要网络，包含构建一致性、布局、图片头、Office 媒体、PNG 与原生代码生成器测试。加上 `--browser` 运行两套工作台和设计页的离线回归，需 Python Playwright 和 Chromium，可用 OFC_CHROMIUM 指定可执行文件。第三方应用互操作测试及实机验证范围见 [TESTS.md](TESTS.md)。以上检查都不会启动 Origin。
