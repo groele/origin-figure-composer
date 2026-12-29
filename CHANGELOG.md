@@ -2,10 +2,16 @@
 
 ## Unreleased
 
+- Align plot frames across images with different margins and resolutions. Review automatic axis suggestions, fine-tune at up to 8× zoom and choose equal axis width, height or measured glyph height.
+- Report final-size differences in millimetres and estimate source font adjustments relative to a selected panel. Keep all image content in proportion and exclude calibration guides from exports.
+- Save calibrated projects as OFC-collage-2. Keep reading v1 and writing v1 for uncalibrated projects. Clear measurements on replacement and suspend them for crops or unused images.
+- Export calibrated figures from Matplotlib using Agg. Warn about labels that may extend beyond the canvas. Include a runnable example with four separate figures.
+- Add an interactive four-plot example, independent SVG and PPTX geometry checks, project migration tests and a Matplotlib detection suite.
+
 - Add a preview Origin toolbar kit. Export named graph pages from embedded Python into an offline collage without replacing existing projects. Windows host validation remains pending.
 - Add reusable layout recipes and per-panel print checks. Both formats omit source images, filenames and caption text.
 - Reuse SVG preview nodes and cached visible crops. Bound concurrent encoding and retained download URLs. Keep caption-only candidates out of shared exports when importing extra images.
-- Add a reproducible benchmark, toolbar packaging checks and offline tests from a simulated Origin project to an editable PowerPoint slide. Existing plan, collage and native grid formats remain compatible.
+- Add a reproducible benchmark, toolbar packaging checks and offline tests from a simulated Origin project to an editable PowerPoint slide. Existing plans, v1 collages and native grids can still be opened.
 
 ## v0.4.0 - 2026-12-29
 

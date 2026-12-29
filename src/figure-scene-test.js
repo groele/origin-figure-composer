@@ -58,6 +58,14 @@ assert.equal(scene({theme:'dark'}).fg, '#ffffff');
 assert.equal(scene({theme:'dark'}).bg, '#162e3a');
 assert.equal(scene({theme:'clear'}).bg, 'transparent');
 
+const tiny = scene({width:26, height:26, pattern:'AB', axisMode:'width', slots:[
+  {...slot,photo:{w:16384,h:1024},axis:{x:0,y:0,w:2,h:512}},
+  {...slot,photo:{w:2000,h:500},axis:{x:0,y:0,w:1980,h:480}}
+]});
+assert.equal(tiny.frames[1].box.h.toFixed(3),'0.000');
+assert.match(tiny.issues.join(' '), /面板 B 图片过小/);
+assert.equal(FigureProof.inspect(base,tiny).summary.layoutIssues,1);
+
 let checked = 0;
 for (const {pattern} of Mosaic.templates) {
   for (const fit of ['contain', 'cover']) {
@@ -96,7 +104,7 @@ for (const {pattern} of Mosaic.templates) {
 
 // The offline bundle also runs without CommonJS or a DOM.
 const browser = vm.createContext({base, measure});
-for (const file of ['./mosaic.js', './figure-scene.js'])
+for (const file of ['./mosaic.js', './axis-align.js', './figure-scene.js'])
   vm.runInContext(fs.readFileSync(require.resolve(file), 'utf8'), browser);
 assert.equal(vm.runInContext('FigureScene.compose(base, measure).frames[0].box.h', browser), 50);
 console.log('Figure scene passed: ' + checked + ' image placements, focus, labels and print checks.');

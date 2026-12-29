@@ -100,8 +100,57 @@ body.isCollage footer{display:none}
 @media(max-width:1070px){.mc-grid{grid-template-columns:202px minmax(0,1fr)}.mc-pane:last-child{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:center}.mc-pane:last-child .divider{margin:0;padding:0;border:0}.mc-pane{padding:12px}.mc-center{padding:0}}
 @media(max-width:730px){.mc-grid{display:flex;flex-direction:column}.mc-pane,.mc-pane:last-child{width:100%;display:block}.mc-pane:last-child .divider{margin-top:14px}.mc-center{order:-1}#mcDrop{padding:10px;min-height:165px}#mcPickTemplates{grid-template-columns:repeat(5,1fr)}.mc-bar .mc-spacer{display:none}.mc-bar button{flex:auto}.mc-export button{flex:auto}#modeBar{order:2;width:100%}#modeBar button{flex:auto}}
 
+.mc-align,.mc-align-tools,.ax-tools,.ax-foot,.ax-head,#axList{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.mc-align{display:block;border-block:1px solid #dce9e8;padding:10px 16px;background:#f7fbfa}
+.mc-align .mc-align-tools label{margin:0;display:flex;gap:6px;align-items:center}
+.mc-align-tools select,#axZoom,.ax-foot select{width:auto;margin:0}
+.mc-align-tools button,.mc-align-tools select{font-size:13px;padding:5px 9px}
+#mcAxisStats{font-size:13px;margin:6px 0 0;color:#245f59}
+#mcAxisStats.caution,#axError{color:#a54020}
+#mcFontHelp{padding:3px 0 0;background:none;border:0;font-size:12px;color:#086957;text-decoration:underline}
+#mcFontPanel label{display:flex;gap:8px;align-items:center}
+.mc-font-options{display:flex;gap:8px 20px;flex-wrap:wrap}
+.mc-font-options select{margin:0;width:auto}
+#mcView.no-guides .mc-axis-guide{display:none}
+#mcAxisData{margin-bottom:8px;color:#196960}
+#mcAxisData:empty,#axError:empty{display:none}
+#axEditor{width:min(1120px,96vw);padding:0;max-height:95vh;color:var(--ink);border:0;border-radius:12px;box-shadow:0 16px 64px #102f3c50}
+#axEditor::backdrop{background:#0b222ecc}
+.ax-head{padding:12px 20px;background:#102f3c;color:white}
+.ax-head h2{margin:0}
+.ax-head span{color:#b9d9dd;font-size:13px}
+.ax-head button{margin-left:auto;background:transparent;color:white;border-color:#88a4a9}
+.ax-main{display:grid;grid-template-columns:minmax(0,1fr) 265px;gap:20px;padding:16px 20px 8px}
+.ax-left,.ax-right{min-width:0}
+.ax-right h3{margin:4px 0 10px}
+.ax-right p{font-size:13px;margin:8px 0}
+.ax-right .note{font-size:12px}
+.ax-right input{padding:6px}
+.ax-main button[aria-pressed=true]{color:#0c5f55;border-color:#148879;background:#e1f6f0}
+.ax-tools button{font-size:13px}
+#axZoom{margin-left:auto;font-size:13px}
+#axStage{width:100%;display:flex;height:clamp(285px,54vh,600px);margin:12px 0;overflow:auto;border:1px solid var(--line);background:#e3ecea;border-radius:5px}
+#axCanvas{display:block;flex:none;margin:auto;touch-action:none;user-select:none;cursor:crosshair;box-shadow:0 1px 6px #113c4620;background:white}
+#axHandles circle{cursor:move}
+#axCanvas.ax-pan,#axCanvas.ax-pan circle{cursor:grab}
+#axList button{font-size:13px;padding:4px 8px}
+#axList button[data-marked=true]::after{content:' ✓';color:#177568}
+#axMessage{margin-top:8px;color:#355f65;font-size:13px}
+.ax-foot{padding:12px 20px;background:#f5f9f8;border-top:1px solid var(--line)}
+.ax-foot label{margin-right:auto;display:flex;align-items:center;gap:7px}
+@media(max-width:780px){
+ .ax-main{grid-template-columns:minmax(0,1fr);padding:12px;gap:10px}
+ .ax-head,.ax-foot{padding:10px 12px}
+ #axStage{height:36vh;min-height:190px}
+ #axZoom{margin-left:0}
+ .ax-foot label{width:100%}
+ .ax-foot button{flex:1}
+}
+.mc-launch{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between;padding:8px 0;color:#415961;font-size:13px}
+.mc-launch button{font-size:13px;color:#086951;border-color:#9fc7bc}
+
 </style></head><body>
-<header><b>科研组图助手</b><small>0.5.0-dev · 离线工作台</small>
+<header><b>科研组图助手</b><small>0.5.0-dev.2 · 离线工作台</small>
 <nav id="modeBar" aria-label="工具切换"><button id="tabOrigin" aria-pressed="true">Origin 组图</button><button id="tabCollage" aria-pressed="false">图片拼图与 PPT</button></nav><span class="spacer"></span>
 <button id="undo">撤销</button><button id="redo">重做</button><button id="load">打开方案</button><input type="file" accept=".json" id="file" hidden style="display:none"><button id="save">保存方案</button></header>
 <div id="alert" role="alert" hidden></div>
@@ -146,6 +195,7 @@ body.isCollage footer{display:none}
 <div class="canvas"><svg id="svg" xmlns="http://www.w3.org/2000/svg" aria-label="模拟绘图区，选择子图可编辑"></svg></div>
 <div class="stats" id="stats"></div>
 <div class="wrap"><div id="msg" role="status"></div>
+<div class="mc-launch"><span>已有导出图？按图内坐标轴或刻度字高对齐。</span><button id="axisLaunch">体验四图对齐 →</button></div>
 <p class="note">曲线为示意，编号用于定位。点击轴框或图名编辑，聚焦轴框后可用方向键切换。下表坐标以页面左上角为原点，单位为 mm。</p>
 <details id="batch"><summary>批量粘贴图窗短名</summary>
 <label for="batchNames">按从左到右、从上到下的顺序粘贴，用换行、空格或逗号分隔。应用后保留各位置的外伸量，请按新图复核。</label>
@@ -184,6 +234,7 @@ body.isCollage footer{display:none}
   <button class="go" id="mcAdd">＋ 添加图片</button>
   <input type="file" id="mcFiles" multiple hidden accept=".png,.jpeg,.jpg,.webp,.pptx,.docx,.xlsx">
   <button id="mcOffice">从 Office 提取</button>
+  <button id="mcAxisDemo" title="打开四张数学函数图的示例，可撤销">四图对齐示例</button>
   <input type="file" id="mcOfficeFile" hidden accept=".pptx,.docx,.xlsx">
   <span class="mc-spacer"></span>
   <button id="mcUndo">撤销</button><button id="mcRedo">重做</button>
@@ -230,6 +281,22 @@ body.isCollage footer{display:none}
 </div>
 <div class="mc-pane mc-center">
   <div class="mc-top"><h2>拼图预览</h2><span id="mcCount"></span></div>
+  <div class="mc-align">
+    <div class="mc-align-tools">
+      <button id="mcAxisSetup" class="go">标定轴框</button>
+      <label>对齐方式
+        <select id="mcAxisMode">
+          <option value="off">原始排版</option>
+          <option value="width">轴框等宽</option>
+          <option value="height">轴框等高</option>
+          <option value="text">参考字等高</option>
+        </select>
+      </label>
+      <label><input type="checkbox" id="mcGuides" checked>辅助线</label>
+    </div>
+    <p id="mcAxisStats" role="status"></p>
+    <button id="mcFontHelp" hidden>查看源图字号调整建议 ↓</button>
+  </div>
   <div id="mcDrop">
     <svg id="mcView" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="点击框选择面板，双击添加或替换图片"></svg>
   </div>
@@ -240,8 +307,15 @@ body.isCollage footer{display:none}
     <details id="mcProof">
       <summary>印前检查 <span id="mcProofSummary"></span></summary>
       <p class="note">按成品尺寸和实际可见像素估算有效 DPI。点击编号可选中原图。清晰度提示不影响导出。</p>
+      <div id="mcFontPanel" hidden>
+        <div class="mc-font-options">
+          <label>参照面板 <select id="mcFontAnchor"></select></label>
+          <label>调整目标 <select id="mcFontTarget"><option value="width">轴框等宽</option><option value="height">轴框等高</option></select></label>
+        </div>
+        <p class="note">按调整目标估算，切换预览不影响建议。请在源软件中将刻度字号乘以表中倍率，重新导出并复核。适用于相同字体、同一字符且图页和轴框尺寸不变的情况。</p>
+      </div>
       <div class="mc-check-scroll">
-        <table><thead><tr><th>面板</th><th>有效 DPI</th><th>可见面积</th><th>建议可见像素</th></tr></thead>
+        <table><thead><tr><th>面板</th><th>有效 DPI</th><th>可见面积</th><th>建议可见像素</th><th id="mcAxisColumn" hidden>轴框 / 字高 mm</th><th id="mcRatioColumn" hidden>源字号倍率</th></tr></thead>
           <tbody id="mcProofRows"></tbody>
         </table>
       </div>
@@ -265,6 +339,7 @@ body.isCollage footer{display:none}
   <div class="flex"><button id="mcReplace">选择图片</button><button id="mcRemove">移除</button></div>
   <input type="file" id="mcReplacement" hidden accept=".png,.jpeg,.jpg,.webp">
   <p id="mcImageInfo" class="note"></p>
+  <p id="mcAxisData" class="note"></p>
   <div class="flex"><button id="mcBack">向前移</button><button id="mcNext">向后移</button></div>
   <label>面板标题<input id="mcCaption" type="text" placeholder="可选，最多 60 字符" maxlength="60"></label>
   <label>图片适配<select id="mcFit"><option value="contain">完整显示 · 保留原比例</option><option value="cover">铺满裁剪 · 保留原比例</option></select></label>
@@ -273,7 +348,7 @@ body.isCollage footer{display:none}
     <label>裁剪位置 · 上下<input id="mcY" type="range" min="0" max="100" step="1"></label>
     <p class="note">裁剪可能隐藏刻度或比例尺，请复核后导出。</p>
   </div>
-  <button id="mcApplyFit">全部使用此适配方式</button>
+  <button id="mcApplyFit">应用到当前版式全部面板</button>
   <h3 class="divider">编号与文字</h3>
   <div class="two">
     <label>自动编号<select id="mcLabels"><option value="lower">(a)</option><option value="upper">A</option><option value="number">1</option><option value="none">无</option></select></label>
@@ -287,6 +362,63 @@ body.isCollage footer{display:none}
 </div>
 </div>
 </div>
+
+<dialog id="axEditor" aria-labelledby="axTitle">
+  <div class="ax-head">
+    <h2 id="axTitle">标定图内坐标轴</h2>
+    <span id="axProgress"></span>
+    <button id="axClose" aria-label="关闭并放弃本次标定">关闭</button>
+  </div>
+  <div class="ax-main" id="axMain">
+    <div class="ax-left">
+      <div class="ax-tools">
+        <button class="go" id="axAll">自动定位未标定图</button>
+        <button id="axFind">定位当前图</button>
+        <button id="axPan" aria-pressed="false">移动画面</button>
+        <select id="axZoom" aria-label="标定画面缩放"><option value="1">适合窗口</option><option value="2">放大 2 倍</option><option value="4">放大 4 倍</option><option value="8">放大 8 倍</option></select>
+      </div>
+      <div id="axStage">
+        <svg id="axCanvas" xmlns="http://www.w3.org/2000/svg" aria-label="在图上拖出轴框，或用右侧的像素坐标标定">
+          <image id="axImage" x="0" y="0" preserveAspectRatio="none"/>
+          <g id="axBox">
+            <path id="axShade" fill-rule="evenodd" fill="#113342" fill-opacity=".22"/>
+            <rect id="axFrame" fill="none" stroke="#ee620d" stroke-width="2" vector-effect="non-scaling-stroke"/>
+            <g id="axHandles" fill="#fff" stroke="#cd5209" stroke-width="2"></g>
+          </g>
+          <path id="axMeasure" fill="none" stroke="#007c87" stroke-width="2" vector-effect="non-scaling-stroke"/>
+        </svg>
+      </div>
+      <div id="axList" aria-label="切换待标定的图"></div>
+      <div id="axMessage" role="status" aria-live="polite"></div>
+    </div>
+    <div class="ax-right">
+      <h3 id="axCurrent"></h3>
+      <div class="ax-tools" role="group" aria-label="标定工具">
+        <button id="axDraw" aria-pressed="true">框选坐标轴</button>
+        <button id="axType" aria-pressed="false">测量字高</button>
+      </div>
+      <p id="axHelp"></p>
+      <div class="two">
+        <label>左边界 X<input id="axL" type="number" min="0" step="any"></label>
+        <label>右边界 X<input id="axR" type="number" min="0" step="any"></label>
+        <label>上边界 Y<input id="axT" type="number" min="0" step="any"></label>
+        <label>下边界 Y<input id="axB" type="number" min="0" step="any"></label>
+      </div>
+      <p class="note">原图像素坐标，左上角为原点。请沿轴线中心定位，避开外围文字和图例。</p>
+      <label>参考字高 px · 选填<input id="axText" type="number" min="1" step="any" placeholder="例如刻度字符 0 的高度"></label>
+      <p class="note">选择等字高时，请在每张图上测量同一个字符。墨迹高度与字体设置的磅数不同。</p>
+      <button id="axClear">清除当前标定</button>
+      <p id="axError" role="alert"></p>
+    </div>
+  </div>
+  <div class="ax-foot">
+    <label>应用后
+      <select id="axMode"><option value="width">轴框等宽</option><option value="height">轴框等高</option><option value="text">参考字等高</option><option value="off">仅保存标定</option></select>
+    </label>
+    <button id="axCancel">取消</button>
+    <button id="axApply" class="go">确认并应用</button>
+  </div>
+</dialog>
 
 <footer class="note">本地运算　·　不上传文件　·　不包含实际绘图数据　·　Origin 实机验证待完成</footer>
 <script>
@@ -1628,11 +1760,643 @@ const MosaicExport = (() => {
 
 if (typeof module !== 'undefined' && module.exports) module.exports = MosaicExport;
 
+// Axis measurements use source pixels with a top-left origin. Align the
+// bottom-left axis corner within each usable area, preserving the whole photo.
+const FigureAxis = (() => {
+  'use strict';
+  const required = ['x', 'y', 'w', 'h'];
+  const allowed = new Set([...required, 'textPx']);
+  function valid(axis, photo) {
+    if (!axis || typeof axis !== 'object' || Array.isArray(axis) || !photo ||
+        !Number.isSafeInteger(photo.w) || !Number.isSafeInteger(photo.h) ||
+        !Reflect.ownKeys(axis).every(key => allowed.has(key)) ||
+        !required.every(key => Object.hasOwn(axis, key) && Number.isFinite(axis[key]))) return false;
+    const {x, y, w, h} = axis;
+    return x >= 0 && y >= 0 && w >= 2 && h >= 2 && x + w <= photo.w && y + h <= photo.h &&
+      (!('textPx' in axis) || (Object.hasOwn(axis, 'textPx') && Number.isFinite(axis.textPx) &&
+        axis.textPx >= 1 && axis.textPx <= photo.h));
+  }
+
+  function usable(rect) {
+    return rect && required.every(k => Number.isFinite(rect[k])) &&
+      rect.w > 0 && rect.h > 0 && Number.isFinite(rect.x + rect.w) &&
+      Number.isFinite(rect.y + rect.h) && rect.x + rect.w > rect.x && rect.y + rect.h > rect.y;
+  }
+
+  function spread(values) {
+    const max = Math.max(...values), min = Math.min(...values);
+    return max - min <= 32 * Number.EPSILON * max ? 0 : max - min;
+  }
+
+  function apply(frames, mode = 'off') {
+    const issues = [];
+    const result = {mode, count:0, active:false, issues,
+      deltaWidthMm:0, deltaHeightMm:0, deltaTextMm:null};
+    if (!['off', 'width', 'height', 'text'].includes(mode)) {
+      issues.push('请选择有效的坐标轴对齐方式。');
+      return result;
+    }
+    const group = [];
+    for (const frame of frames) {
+      const {axis, photo} = frame.slot;
+      // A crop is a disclosure boundary. Its source and placement belong to
+      // the crop editor even when the photo has a saved axis calibration.
+      if (!photo || axis == null || frame.slot.fit === 'cover') continue;
+      if (!valid(axis, photo)) {
+        if (mode !== 'off') issues.push('面板 ' + frame.id + ' 的轴框标定无效，请重新标定。');
+        continue;
+      }
+      result.count++;
+      if (mode === 'off') continue;
+      if (!usable(frame.area)) issues.push('面板 ' + frame.id + ' 的可用区域无效，请检查版式。');
+      if (mode === 'text' && axis.textPx == null)
+        issues.push('面板 ' + frame.id + ' 尚未标定文字高度，请测量同一字符的墨迹高度。');
+      const unit = mode === 'width' ? axis.w : mode === 'height' ? axis.h : axis.textPx;
+      group.push({frame, photo, axis, unit});
+    }
+    if (mode === 'off' || issues.length) return result;
+    if (!group.length) {
+      issues.push('当前版式没有可用的轴框标定，请先标定至少一张完整显示的图片。');
+      return result;
+    }
+
+    // Normalize the four distances around the anchor by each photo's target
+    // dimension. Maxima may come from different photos. Their joint envelope
+    // must fit the smallest available width and height across the entire group.
+    let left = 0, right = 0, top = 0, bottom = 0, width = Infinity, height = Infinity;
+    for (const {frame, photo, axis, unit} of group) {
+      left = Math.max(left, axis.x / unit);
+      right = Math.max(right, (photo.w - axis.x) / unit);
+      const baseline = axis.y + axis.h;
+      top = Math.max(top, baseline / unit);
+      bottom = Math.max(bottom, (photo.h - baseline) / unit);
+      width = Math.min(width, frame.area.w);
+      height = Math.min(height, frame.area.h);
+    }
+    const size = Math.min(width / (left + right), height / (top + bottom));
+    const fromLeft = left * size + (width - (left + right) * size) / 2;
+    const fromBottom = bottom * size + (height - (top + bottom) * size) / 2;
+
+    // Stage every projection before mutating any frame. Clamp only the tiny
+    // arithmetic residual at a touching edge. Never shrink or crop one photo
+    // independently to compensate for a different axis aspect ratio.
+    const placed = [];
+    for (const {frame, photo, axis, unit} of group) {
+      const {area} = frame;
+      const scale = size / unit;
+      const w = Math.min(area.w, photo.w * scale), h = Math.min(area.h, photo.h * scale);
+      const x = area.x + Math.max(0, Math.min(area.w - w, fromLeft - axis.x * scale));
+      const y = area.y + Math.max(0, Math.min(area.h - h, area.h - fromBottom - (axis.y + axis.h) * scale));
+      const box = {x, y, w, h};
+      const axisMm = {x:area.x + fromLeft, y:area.y + (area.h - fromBottom - axis.h * scale),
+        w:axis.w * scale, h:axis.h * scale};
+      const textMm = axis.textPx == null ? null : axis.textPx * scale;
+      if (!usable(box) || !usable(axisMm) || (textMm !== null && !(textMm > 0 && Number.isFinite(textMm)))) {
+        issues.push('面板 ' + frame.id + ' 的标定尺寸超出可用精度，请检查版面与标定值。');
+        return result;
+      }
+      placed.push({box, source:{x:0, y:0, w:photo.w, h:photo.h}, axisMm, textMm});
+    }
+    group.forEach(({frame}, i) => Object.assign(frame, placed[i]));
+    result.active = true;
+    result.deltaWidthMm = spread(placed.map(p => p.axisMm.w));
+    result.deltaHeightMm = spread(placed.map(p => p.axisMm.h));
+    if (placed.every(p => p.textMm !== null)) result.deltaTextMm = spread(placed.map(p => p.textMm));
+    return result;
+  }
+
+  return Object.freeze({valid, apply});
+})();
+if (typeof module !== 'undefined' && module.exports) module.exports = FigureAxis;
+
+// Propose a calibration for one axis-aligned raster plot. The caller confirms
+// the result. Positions refer to stroke centres in the sampled image.
+const FigureAxisDetect = (() => {
+  'use strict';
+
+  function contrastMap(data, count) {
+    const ink = new Uint8Array(count), bins = new Uint32Array(16);
+    for (let i = 0, p = 0; i < count; i++, p += 4) {
+      const luma = (54 * data[p] + 183 * data[p + 1] + 19 * data[p + 2] + 128) >> 8;
+      // Transparent paper is treated as white.
+      const alpha = data[p + 3];
+      const value = alpha === 255 ? luma : 255 - Math.round((255 - luma) * alpha / 255);
+      ink[i] = value;
+      bins[value >> 4]++;
+    }
+    let mode = 0;
+    for (let i = 1; i < bins.length; i++) if (bins[i] > bins[mode]) mode = i;
+    if (bins[mode] < count * .32 || (mode > 5 && mode < 10)) return null;
+
+    // Use one polarity throughout. A pale grid should not compete with axes.
+    const light = mode >= 10, paper = mode * 16 + (light ? 15 : 0);
+    const cutoff = Math.max(72, (light ? paper : 255 - paper) * .41);
+    let marks = 0;
+    for (let i = 0; i < count; i++) {
+      const contrast = light ? paper - ink[i] : ink[i] - paper;
+      ink[i] = contrast >= cutoff ? contrast : 0;
+      if (ink[i]) marks++;
+    }
+    return marks && marks < count * .28 ? ink : null;
+  }
+
+  // Scan in both directions without transposing the raster. Coalesce adjacent
+  // runs of comparable extent so a thick border contributes one centreline.
+  function lines(ink, length, rows, stride, advance) {
+    const minSpan = Math.max(14, Math.ceil(length * .26));
+    const maxGap = Math.max(1, Math.floor(length / 320));
+    const maxThickness = Math.max(3, Math.ceil(Math.min(length, rows) * .017));
+    const groups = [];
+    let previous = [];
+    for (let y = 0; y < rows; y++) {
+      const current = [];
+      let x = 0, p = y * advance;
+      while (x <= length - minSpan) {
+        while (x < length && !ink[p]) { x++; p += stride; }
+        if (x > length - minSpan) break;
+        const start = x;
+        let end = x, hits = 0, sum = 0;
+        while (x < length && x - end <= maxGap + 1) {
+          if (ink[p]) {
+            end = x;
+            hits++;
+            sum += ink[p];
+          }
+          x++;
+          p += stride;
+        }
+        const span = end - start + 1;
+        if (span >= minSpan && hits >= span * .87) {
+          let group;
+          for (const g of previous) {
+            if (Math.min(g.end, end) - Math.max(g.start, start) + 1 >= .7 * Math.max(g.span, span)) {
+              group = g;
+              break;
+            }
+          }
+          if (!group) {
+            group = {first:y, sum:0};
+            groups.push(group);
+          }
+          if (sum > group.sum) Object.assign(group, {start, end, sum, span});
+          group.last = y;
+          current.push(group);
+        }
+      }
+      previous = current;
+    }
+    return groups.filter(g => g.last - g.first < maxThickness).map(g => ({
+      at:(g.first + g.last) / 2, a:g.start, b:g.end,
+      strength:g.sum / (255 * g.span)
+    }));
+  }
+
+  // Look for a closing stroke near the exposed end of an L. Both endpoints
+  // must agree, otherwise a nearby tick, grid line or curve can pull the box.
+  function closing(strokes, at, start, end, tolerance) {
+    let best = null, distance = Infinity;
+    for (const line of strokes) {
+      const d = Math.abs(line.at - at);
+      if (d <= tolerance && d < distance && Math.abs(line.a - start) <= tolerance &&
+          Math.abs(line.b - end) <= tolerance) {
+        best = line;
+        distance = d;
+      }
+    }
+    return best;
+  }
+
+  function find(image) {
+    const {width, height, data} = image || {};
+    if (![width, height].every(n => Number.isInteger(n) && n >= 40 && n <= 4096) ||
+        width * height > 4000000 || !ArrayBuffer.isView(data) || data.BYTES_PER_ELEMENT !== 1 ||
+        data.length !== width * height * 4) return null;
+    const ink = contrastMap(data, width * height);
+    if (!ink) return null;
+    const horizontal = lines(ink, width, height, 1, width);
+    const vertical = lines(ink, height, width, width, 1);
+    // Bound candidate matching even on busy spreadsheets and patterned images.
+    if (!horizontal.length || !vertical.length || horizontal.length > 48 || vertical.length > 48)
+      return null;
+    const short = Math.min(width, height);
+    const tolerance = Math.max(3, Math.ceil(short * .035));
+    const inset = Math.max(2, Math.round(short * .009));
+    const candidates = [];
+    for (const bottom of horizontal) for (const left of vertical) {
+      const x = left.at, base = bottom.at;
+      if (Math.abs(bottom.a - x) > tolerance || Math.abs(left.b - base) > tolerance) continue;
+      const right = closing(vertical, bottom.b, left.a, base, tolerance);
+      const top = closing(horizontal, left.a, x, bottom.b, tolerance);
+      const y = top ? top.at : left.a;
+      const w = (right ? right.at : bottom.b) - x, h = base - y;
+      if (x < inset || y < inset || x + w >= width - inset || base >= height - inset ||
+          w < width * .25 || h < height * .25 || (w > width * .94 && h > height * .94)) continue;
+      const area = w * h / (width * height);
+      if (area < (top && right ? .10 : .15)) continue;
+      const score = area * (bottom.strength + left.strength +
+        (top ? top.strength * .35 : 0) + (right ? right.strength * .35 : 0));
+      candidates.push({box:{x, y, w, h}, score});
+    }
+    if (!candidates.length) return null;
+    candidates.sort((a, b) => b.score - a.score);
+    const best = candidates[0];
+    // Multiple equally plausible, distinct plots need a manual measurement.
+    for (const other of candidates.slice(1)) {
+      if (other.score < best.score * .75) break;
+      if (['x', 'y', 'w', 'h'].some(k => Math.abs(best.box[k] - other.box[k]) > tolerance))
+        return null;
+    }
+    return best.box;
+  }
+
+  return Object.freeze({find});
+})();
+
+if (typeof module !== 'undefined' && module.exports) module.exports = FigureAxisDetect;
+
+// Analytic signals for alignment practice. The axis coordinates describe the
+// centre lines of the plot frame, in the original PNG's pixel coordinates.
+const FigureAxisDemo = (() => {
+  'use strict';
+  const charts = Object.freeze([
+    {caption:'正弦波', name:'sine', color:'#006e78', signed:true,
+      x:132, y:22, w:560, h:336, right:34, bottom:85, font:27,
+      signal:t => Math.sin(Math.PI*t/2)},
+    {caption:'指数衰减', name:'decay', color:'#c65b23', signed:false,
+      x:256, y:144, w:1000, h:600, right:198, bottom:174, font:35,
+      signal:t => Math.exp(-t/2.4)},
+    {caption:'高斯脉冲', name:'gaussian', color:'#165b88', signed:false,
+      x:215, y:26, w:740, h:444, right:34, bottom:137, font:31,
+      signal:t => Math.exp(-0.5 * ((t-4)/1.5)**2)},
+    {caption:'阻尼振荡', name:'damped', color:'#b74e20', signed:true,
+      x:176, y:42, w:860, h:516, right:108, bottom:156, font:38,
+      signal:t => Math.exp(-t/4) * Math.cos(Math.PI*t)}
+  ].map(Object.freeze));
+
+  // Count rows of ink on the actual x-axis tick "0". CSS font size is the
+  // em square, which is larger than the visible glyph and varies by font.
+  function zeroHeight(ctx, x, baseline, font) {
+    const {width,height,data} = ctx.getImageData(x-font,baseline-font,2*font,Math.ceil(1.2*font));
+    let top = height, bottom = -1;
+    for (let i=0; i<data.length; i+=4) {
+      if (data[i] === 255) continue;
+      const row = Math.floor(i/(4*width));
+      top = Math.min(top,row);
+      bottom = Math.max(bottom,row);
+    }
+    if (bottom < top) throw new Error('无法测量示例图刻度字符 0 的高度。');
+    return bottom-top+1;
+  }
+
+  function render(ctx, chart) {
+    const {x,y,w,h,font,signed,signal,color} = chart;
+    const base = y+h, tick = Math.round(font*0.26);
+    const ink = '#151d24';
+    const baseline = base+Math.round(1.4*font);
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0,0,ctx.canvas.width,ctx.canvas.height);
+    ctx.font = font+'px Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = ink;
+    for (let i=0; i<=4; i++) ctx.fillText(String(i*2),x+w*i/4,baseline);
+    const textPx = zeroHeight(ctx,x,baseline,font);
+
+    ctx.textAlign = 'right';
+    for (let i=0; i<=4; i++) {
+      // Signed signals span ±1.2, positive signals span 0 to 1.2.
+      const tenth = 12-i*(signed ? 6 : 3);
+      const label = String(tenth/10).replace('-','−');
+      ctx.fillText(label,x-Math.round(font*0.48),y+h*i/4+textPx/2);
+    }
+    ctx.textAlign = 'center';
+    ctx.fillText('Time (s)',x+w/2,base+Math.round(2.58*font));
+    ctx.save();
+    ctx.translate(x-Math.round(font*3.05),y+h/2);
+    ctx.rotate(-Math.PI/2);
+    ctx.fillText('Signal (a.u.)',0,0);
+    ctx.restore();
+
+    ctx.lineWidth = w/580;
+    ctx.strokeStyle = '#d7e0e4';
+    ctx.beginPath();
+    for (let i=1; i<4; i++) {
+      const a = x+w*i/4, b = y+h*i/4;
+      ctx.moveTo(a,y); ctx.lineTo(a,base);
+      ctx.moveTo(x,b); ctx.lineTo(x+w,b);
+    }
+    ctx.stroke();
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x,y,w,h);
+    ctx.clip();
+    ctx.lineWidth = w/150;
+    ctx.strokeStyle = color;
+    ctx.beginPath();
+    for (let i=0; i<=w; i++) {
+      const v = signal(8*i/w);
+      const py = y+h*(1.2-v)/(signed ? 2.4 : 1.2);
+      if (i===0) ctx.moveTo(x,py);
+      else ctx.lineTo(x+i,py);
+    }
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.strokeStyle = '#101315';
+    ctx.lineWidth = Math.max(2,Math.round(w/340));
+    ctx.strokeRect(x,y,w,h);
+    ctx.beginPath();
+    for (let i=0; i<=4; i++) {
+      const a = x+w*i/4, b = y+h*i/4;
+      ctx.moveTo(a,base); ctx.lineTo(a,base+tick);
+      ctx.moveTo(x,b); ctx.lineTo(x-tick,b);
+    }
+    ctx.stroke();
+    return {x,y,w,h,textPx};
+  }
+
+  async function create() {
+    const items = [];
+    const canvas = document.createElement('canvas');
+    try {
+      for (const chart of charts) {
+        canvas.width = chart.x+chart.w+chart.right;
+        canvas.height = chart.y+chart.h+chart.bottom;
+        const ctx = canvas.getContext('2d',{willReadFrequently:true});
+        if (!ctx) throw new Error('当前浏览器无法绘制示例图。');
+        const axis = render(ctx,chart);
+        const png = await new Promise(resolve => canvas.toBlob(resolve,'image/png'));
+        if (!png) throw new Error('示例图生成失败，请检查可用内存。');
+        const file = new File([png],'demo-'+chart.name+'.png',{type:'image/png',lastModified:0});
+        items.push({file,axis,caption:chart.caption});
+      }
+    } finally {
+      canvas.width = canvas.height = 0;
+    }
+    return items;
+  }
+
+  return Object.freeze({create,charts});
+})();
+if (typeof module !== 'undefined' && module.exports) module.exports = FigureAxisDemo;
+
+// Modal edits are staged separately from the project. Only Apply emits changes.
+const AxisEditor = (() => {
+  'use strict';
+  const el=id=>document.getElementById('ax'+id);
+  const dialog=el('Editor'), canvas=el('Canvas'), stage=el('Stage');
+  const fields=['L','R','T','B','Text'].map(el);
+  const corners=['lt','rt','rb','lb'].map(key=>{
+    const circle=document.createElementNS('http://www.w3.org/2000/svg','circle');
+    circle.dataset.corner=key;
+    circle.setAttribute('vector-effect','non-scaling-stroke');
+    el('Handles').append(circle);
+    return circle;
+  });
+  const round=v=>Math.round(v*2)/2;
+  const clip=(v,max)=>round(Math.max(0,Math.min(v,max)));
+  let session=null, index=0, drag=null, measuring=false, panning=false, invalid=false, busy=false;
+  const current=()=>session.items[index];
+  const message=s=>{el('Message').textContent=s};
+  function setTool(text,pan=false){
+    measuring=text;
+    panning=pan;
+    canvas.classList.toggle('ax-pan',pan);
+    el('Pan').setAttribute('aria-pressed',String(pan));
+    el('Draw').setAttribute('aria-pressed',String(!pan&&!text));
+    el('Type').setAttribute('aria-pressed',String(!pan&&text));
+    el('Help').textContent=pan?'放大后拖动画面。再次点击「移动画面」返回上一工具。':text?
+      '放大刻度，沿同一字符（如 0）的墨迹从顶到底拖一条线，略去上下空白。':
+      '从轴框一角拖至对角，或拖动圆点微调。L 形轴请沿两条轴线的端点补全矩形。';
+    if(!text)el('Measure').removeAttribute('d');
+  }
+  el('Draw').onclick=()=>setTool(false);
+  el('Type').onclick=()=>setTool(true);
+  el('Pan').onclick=()=>setTool(measuring,!panning);
+
+  function paint(a){
+    const {w,h}=current().photo;
+    el('Box').setAttribute('display',a?'inline':'none');
+    if(!a)return;
+    const {x,y,w:aw,h:ah}=a,r=x+aw,b=y+ah;
+    el('Shade').setAttribute('d','M0 0H'+w+'V'+h+'H0Z M'+x+' '+y+'H'+r+'V'+b+'H'+x+'Z');
+    for(const [key,val] of Object.entries({x,y,width:aw,height:ah}))el('Frame').setAttribute(key,val);
+    const radius=5.5*w/Math.max(1,canvas.getBoundingClientRect().width);
+    for(const node of corners){
+      node.setAttribute('cx',node.dataset.corner[0]==='l'?x:r);
+      node.setAttribute('cy',node.dataset.corner[1]==='t'?y:b);
+      node.setAttribute('r',radius);
+    }
+  }
+  function size(){
+    if(!dialog.open||!session)return;
+    const {w,h}=current().photo;
+    const k=Math.min((stage.clientWidth-12)/w,(stage.clientHeight-12)/h)*Number(el('Zoom').value);
+    canvas.style.width=w*k+'px';canvas.style.height=h*k+'px';
+    paint(current().axis);
+  }
+  new ResizeObserver(size).observe(stage);
+  el('Zoom').onchange=()=>{
+    const x=(stage.scrollLeft+stage.clientWidth/2)/stage.scrollWidth;
+    const y=(stage.scrollTop+stage.clientHeight/2)/stage.scrollHeight;
+    size();
+    stage.scrollLeft=x*stage.scrollWidth-stage.clientWidth/2;
+    stage.scrollTop=y*stage.scrollHeight-stage.clientHeight/2;
+  };
+  function update(){
+    const marked=session.items.filter(s=>s.axis);
+    el('Progress').textContent='已标定 '+marked.length+' / '+session.items.length;
+    const missing=el('Mode').value==='text'?marked.filter(s=>s.axis.textPx==null).map(s=>s.id):[];
+    el('Error').textContent=invalid?'请填完整且有效的边界，轴框宽高至少 2 px。参考字高须在 1 px 和图高之间。':
+      missing.length?'请补测面板 '+missing.join('、')+' 的参考字高，或改用轴框等宽。':'';
+    el('Apply').disabled=busy||invalid||missing.length>0;
+    el('All').disabled=busy||invalid||marked.length===session.items.length;
+    el('Find').disabled=busy;
+    el('Clear').disabled=busy||(!current().axis&&!invalid);
+    el('Type').disabled=busy||invalid||!current().axis;
+    for(const [i,node] of Array.from(el('List').children).entries()){
+      node.disabled=busy||invalid;
+      node.setAttribute('aria-pressed',String(i===index));
+      node.dataset.marked=String(!!session.items[i].axis);
+    }
+  }
+  function display(){
+    const a=current().axis;
+    const values=a?[a.x,a.x+a.w,a.y,a.y+a.h,a.textPx??'']:['','','','',''];
+    fields.forEach((input,i)=>{input.value=values[i]});
+    invalid=false;
+    paint(a);
+    update();
+  }
+  function read(){
+    const [x,right,y,bottom,textPx]=fields.map(f=>f.valueAsNumber);
+    const axis={x,y,w:right-x,h:bottom-y};
+    if(fields[4].value!==''||fields[4].validity.badInput)axis.textPx=textPx;
+    invalid=!FigureAxis.valid(axis,current().photo);
+    if(!invalid){
+      current().axis=axis;
+      paint(axis);
+    }
+    update();
+  }
+  fields.forEach(input=>input.oninput=read);
+  el('Mode').onchange=update;
+  function show(i){
+    index=i;drag=null;
+    const {photo,id}=current();
+    el('Current').textContent='面板 '+id+' · '+photo.w+' × '+photo.h+' px';
+    canvas.setAttribute('viewBox','0 0 '+photo.w+' '+photo.h);
+    el('Image').setAttribute('href',photo.url);
+    el('Image').setAttribute('width',photo.w);
+    el('Image').setAttribute('height',photo.h);
+    fields.forEach((f,j)=>{f.max=j<2?photo.w:photo.h});
+    el('Zoom').value='1';stage.scrollTop=stage.scrollLeft=0;
+    setTool(false);size();display();
+  }
+  el('Clear').onclick=()=>{
+    current().axis=null;
+    setTool(false);display();
+    message('该图将按普通图片放置。点击确认后生效。');
+  };
+  function point(e){
+    const {w,h}=current().photo;
+    const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(canvas.getScreenCTM().inverse());
+    return {x:clip(p.x,w),y:clip(p.y,h)};
+  }
+  canvas.onpointerdown=e=>{
+    if(busy||drag||e.button!==0||!e.isPrimary)return;
+    const corner=e.target.dataset.corner,a=current().axis, origin=point(e);
+    const handle=corner&&a&&!measuring&&!panning;
+    const start=handle?
+      {x:corner[0]==='l'?a.x+a.w:a.x,y:corner[1]==='t'?a.y+a.h:a.y}:origin;
+    const center=handle?{x:corner[0]==='l'?a.x:a.x+a.w,y:corner[1]==='t'?a.y:a.y+a.h}:null;
+    drag={start,origin,center,pointer:e.pointerId,clientX:e.clientX,clientY:e.clientY,
+      left:stage.scrollLeft,top:stage.scrollTop};
+    canvas.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  };
+  function move(e,finish=false){
+    if(!drag||e.pointerId!==drag.pointer)return;
+    if(panning){
+      stage.scrollLeft=drag.left-(e.clientX-drag.clientX);
+      stage.scrollTop=drag.top-(e.clientY-drag.clientY);
+      if(finish)drag=null;
+      return;
+    }
+    const {start:s,origin,center}=drag,p=point(e);
+    if(center){
+      // Preserve the grab offset on a large handle. A click must not move
+      // the calibrated edge or quantize a previously typed coordinate.
+      if(p.x===origin.x&&p.y===origin.y){
+        paint(current().axis);
+        if(finish)drag=null;
+        return;
+      }
+      p.x=Math.max(0,Math.min(current().photo.w,center.x+(p.x-origin.x)));
+      p.y=Math.max(0,Math.min(current().photo.h,center.y+(p.y-origin.y)));
+    }
+    if(measuring){
+      el('Measure').setAttribute('d','M'+s.x+' '+s.y+'V'+p.y);
+      if(finish&&Math.abs(p.y-s.y)>=1){
+        el('Text').value=Math.abs(p.y-s.y);
+        read();
+      }
+    }else{
+      const a={x:Math.min(s.x,p.x),y:Math.min(s.y,p.y),w:Math.abs(s.x-p.x),h:Math.abs(s.y-p.y)};
+      if(current().axis?.textPx)a.textPx=current().axis.textPx;
+      if(finish){
+        if(FigureAxis.valid(a,current().photo)){current().axis=a;display()}
+        else paint(current().axis);
+      }else paint(a);
+    }
+    if(finish)drag=null;
+  }
+  canvas.onpointermove=e=>move(e);
+  canvas.onpointerup=e=>move(e,true);
+  canvas.onlostpointercapture=()=>{
+    if(drag&&session){drag=null;paint(current().axis);el('Measure').removeAttribute('d')}
+  };
+  async function locate(photo){
+    const img=new Image();img.src=photo.url;await img.decode();
+    const c=document.createElement('canvas');
+    const k=Math.min(1,1200/Math.max(photo.w,photo.h));
+    c.width=Math.max(1,Math.round(photo.w*k));c.height=Math.max(1,Math.round(photo.h*k));
+    try{
+      const ctx=c.getContext('2d');
+      ctx.drawImage(img,0,0,c.width,c.height);
+      const a=FigureAxisDetect.find(ctx.getImageData(0,0,c.width,c.height));
+      if(!a)return null;
+      const sx=photo.w/c.width,sy=photo.h/c.height;
+      // The detector reports pixel centres; SVG uses pixel-edge coordinates.
+      const x=clip((a.x+.5)*sx,photo.w),y=clip((a.y+.5)*sy,photo.h);
+      const result={x,y,w:clip((a.x+a.w+.5)*sx,photo.w)-x,h:clip((a.y+a.h+.5)*sy,photo.h)-y};
+      return FigureAxis.valid(result,photo)?result:null;
+    }finally{c.width=c.height=0}
+  }
+  async function suggest(all){
+    if(busy)return;
+    const active=session;
+    const items=all?session.items.filter(s=>!s.axis):[current()];
+    busy=true;el('Main').inert=true;update();
+    let count=0;
+    try{
+      for(const [i,item] of items.entries()){
+        message('正在本地分析 '+(i+1)+' / '+items.length+' …');
+        const a=await locate(item.photo);
+        if(session!==active||!dialog.open)return;
+        if(a){
+          if(item.axis?.textPx)a.textPx=item.axis.textPx;
+          item.axis=a;count++;
+        }
+      }
+      message(count?'已找到 '+count+' / '+items.length+' 个候选框。请逐图核对橙色边界，未识别的图可手动框选。':
+        '未识别到可靠的轴框，原标定保持不变。请拖动框选或输入边界。');
+    }catch{
+      if(session===active)message('图像分析未完成，请手动标定。');
+    }finally{
+      if(session===active){busy=false;el('Main').inert=false;setTool(false);display()}
+    }
+  }
+  el('All').onclick=()=>suggest(true);
+  el('Find').onclick=()=>suggest(false);
+  function close(){
+    session=null;drag=null;busy=false;el('Main').inert=false;
+    el('Image').removeAttribute('href');
+    dialog.close();
+  }
+  dialog.oncancel=e=>{e.preventDefault();close()};
+  el('Close').onclick=el('Cancel').onclick=close;
+  el('Apply').onclick=()=>{
+    if(invalid||busy||!session)return;
+    const {items,commit}=session;
+    const mode=items.some(item=>item.axis)?el('Mode').value:'off';
+    close();commit(items,mode);
+  };
+  function open(frames,selected,mode,commit){
+    const items=frames.flatMap(({slot,id},i)=>slot.photo&&slot.fit!=='cover'?
+      [{id,i,photo:slot.photo,axis:slot.axis?{...slot.axis}:null}]:[]);
+    if(!items.length||dialog.open)return;
+    session={items,commit};
+    el('Mode').value=mode==='off'&&!items.some(s=>s.axis)?'width':mode;
+    el('List').replaceChildren();
+    for(const [i,item] of items.entries()){
+      const b=document.createElement('button');
+      b.textContent=item.id;b.onclick=()=>show(i);
+      el('List').append(b);
+    }
+    message('仅显示当前版式中完整显示的图片，跳过候选区和铺满裁剪图。自动定位结果需要人工复核。');
+    dialog.showModal();
+    show(Math.max(0,items.findIndex(s=>s.i===selected)));
+  }
+  return Object.freeze({open,isOpen:()=>dialog.open});
+})();
+
 // The preview, proof and exporters share this geometry. Frames, areas, placed
 // boxes and measured text use millimetres. Source rectangles use original pixels.
 const FigureScene = (() => {
   'use strict';
   const planner = typeof module !== 'undefined' && module.exports ? require('./mosaic.js') : Mosaic;
+  const aligner = typeof module !== 'undefined' && module.exports ? require('./axis-align.js') : FigureAxis;
   const mmPerPoint = 25.4 / 72;
 
   function place(slot, area) {
@@ -1675,9 +2439,30 @@ const FigureScene = (() => {
       if (!box) missing++;
       return {...f, tag, offset, slot, area, box, source};
     });
+    // Temporarily pause alignment when every marked photo is cropped or
+    // parked in the tray. Restore the preference when it returns.
+    const enabled=state.axisMode&&frames.some(f=>f.slot.axis&&f.slot.photo&&f.slot.fit!=='cover');
+    const alignment=aligner.apply(frames,enabled?state.axisMode:'off');
+    issues.push(...alignment.issues);
+    // The SVG preview and exporter use three decimal places in mm. Avoid
+    // writing a zero-sized image if an extreme calibration shrinks a panel.
+    for(const {box,id} of frames){
+      if(box && Number(Math.min(box.w,box.h).toFixed(3))===0)
+        issues.push('面板 '+id+' 图片过小，导出后可能消失。请检查轴框、参考字高或放大版面。');
+    }
+    // Measure even with alignment off so users can see the original mismatch.
+    if(!alignment.active&&alignment.count){
+      for(const frame of frames){
+        const {slot,box}=frame;
+        if(!box||slot.fit==='cover'||!aligner.valid(slot.axis,slot.photo))continue;
+        const a=slot.axis,k=box.w/slot.photo.w;
+        frame.axisMm={x:box.x+a.x*k,y:box.y+a.y*k,w:a.w*k,h:a.h*k};
+        frame.textMm=a.textPx?a.textPx*k:null;
+      }
+    }
     const fg = state.theme === 'dark' ? '#ffffff' : '#192d39';
     const bg = state.theme === 'dark' ? '#162e3a' : state.theme === 'light' ? '#ffffff' : 'transparent';
-    return {frames, missing, issues, line, fg, bg};
+    return {frames, missing, issues, line, fg, bg, alignment};
   }
 
   return Object.freeze({compose});
@@ -1713,6 +2498,8 @@ const FigurePreview = (() => {
     const label=create(g,'text',{'font-weight':'bold','font-family':'Arial,sans-serif'});
     const caption=create(g,'text',{'font-family':'Arial,sans-serif'});
     const content=create(g,'g');
+    const guide=create(g,'rect',{class:'mc-axis-guide',fill:'none',stroke:'#ed6515',
+      'vector-effect':'non-scaling-stroke','stroke-dasharray':'6 3','stroke-width':'1.7','pointer-events':'none'});
     const outline=create(g,'rect',{class:'mc-outline',fill:'none',stroke:'#099582','stroke-width':'2',
                                  'vector-effect':'non-scaling-stroke'});
     let image=null,clip=null,blank=null,placeholder=null;
@@ -1721,6 +2508,8 @@ const FigurePreview = (() => {
       attr(g,'aria-label','面板 '+f.id);
       attr(g,'fill',fg);
       box(hit,f);box(outline,f);
+      attr(guide,'display',f.axisMm?'inline':'none');
+      if(f.axisMm)box(guide,f.axisMm);
       const y=f.y+size*1.07;
       text(label,f.tag,f.x,y,size);
       text(caption,slot.caption,f.x+f.offset,y,size);
@@ -1894,6 +2683,12 @@ const FigureProof = (() => {
       }
 
       panel.imageMm = rect(box);
+      if(frame.axisMm&&slot.fit!=='cover'){
+        panel.axisMm=rect(frame.axisMm);
+        panel.textMm=frame.textMm==null?null:positive(frame.textMm);
+        panel.leftMm=frame.axisMm.x-frame.area.x;
+        panel.bottomMm=(frame.area.y+frame.area.h)-(frame.axisMm.y+frame.axisMm.h);
+      }
       panel.requiredPx = {w:Math.ceil(snap(pixels(box.w))), h:Math.ceil(snap(pixels(box.h)))};
       // Source is the visible rectangle in original, orientation-corrected
       // pixel units. A larger PNG output cannot improve its effective DPI.
@@ -1911,9 +2706,38 @@ const FigureProof = (() => {
       summary.minDpi = summary.minDpi === null ? panel.dpi : Math.min(summary.minDpi, panel.dpi);
       return panel;
     });
-    return {format:'OFC-proof-1', pageMm, targetDpi, targetPx, summary, panels};
+    const report={format:'OFC-proof-1', pageMm, targetDpi, targetPx, summary, panels};
+    const group=panels.filter(p=>p.axisMm);
+    if(group.length){
+      const delta=fn=>{
+        const values=group.map(fn);
+        return values.some(n=>n===null)?null:snap(Math.max(...values)-Math.min(...values));
+      };
+      const mode=scene.alignment?.mode;
+      report.alignment={
+        mode:['width','height','text'].includes(mode)?mode:'off',
+        active:scene.alignment?.active===true, count:group.length,
+        deltaWidthMm:delta(p=>p.axisMm.w),deltaHeightMm:delta(p=>p.axisMm.h),
+        deltaLeftMm:delta(p=>p.leftMm),deltaBottomMm:delta(p=>p.bottomMm),
+        deltaTextMm:delta(p=>p.textMm)
+      };
+    }
+    return report;
   }
-  return Object.freeze({inspect});
+  // Normalize against the target axis dimension so suggestions stay the
+  // same when the preview is switched to equal glyph heights.
+  function fontAdvice(proof, reference, target='width'){
+    check(target==='width'||target==='height');
+    const measured=proof.panels.filter(p=>p.textMm!=null);
+    if(measured.length<2)return null;
+    const anchor=measured.find(p=>p.id===reference)||measured[0];
+    const key=target==='width'?'w':'h';
+    const relative=p=>positive(p.textMm)/positive(p.axisMm[key]);
+    const desired=relative(anchor);
+    const factors=Object.fromEntries(measured.map(p=>[p.id,desired/relative(p)]));
+    return {reference:anchor.id,target,factors};
+  }
+  return Object.freeze({inspect,fontAdvice});
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = FigureProof;
@@ -2003,7 +2827,7 @@ if(typeof module!=='undefined' && module.exports)module.exports=RasterCache;
   const blank = () => ({photo:null,fit:'contain',x:50,y:50,caption:''});
   const initial = () => ({
     width:180,height:120,gap:4,margin:7,pattern:Mosaic.templates[0].pattern,
-    labels:'lower',pt:10,theme:'light',dpi:300,slots:[blank(),blank(),blank()]
+    axisMode:'off',labels:'lower',pt:10,theme:'light',dpi:300,slots:[blank(),blank(),blank()]
   });
   let state=initial(), selected=0, undo=[], redo=[], busy=false, dragging=null;
   const pool=new Set(), rasters=RasterCache.create();
@@ -2052,6 +2876,7 @@ if(typeof module!=='undefined' && module.exports)module.exports=RasterCache;
       while(state.slots.length<layout.frames.length)state.slots.push(blank());
       // Empty cells are meaningful inside the layout. Outside it, retain
       // only actual candidates, including those carrying just a caption.
+      if(!state.slots.some(s=>s.axis))state.axisMode='off';
       const active=current();
       state.slots=state.slots.filter((slot,i)=>i<layout.frames.length||slot.photo||slot.caption);
       if(active&&state.slots.includes(active))selected=state.slots.indexOf(active);
@@ -2082,7 +2907,7 @@ if(typeof module!=='undefined' && module.exports)module.exports=RasterCache;
     get('Exports').scrollIntoView({block:'center'});
   };
   document.addEventListener('keydown',e=>{
-    if(root.hidden||busy||e.isComposing||e.target.closest('input,textarea,select,[contenteditable]'))return;
+    if(root.hidden||busy||AxisEditor.isOpen()||e.isComposing||e.target.closest('input,textarea,select,[contenteditable]'))return;
     if(e.ctrlKey||e.metaKey){
       const k=e.key.toLowerCase();
       if(k==='z'||k==='y'){e.preventDefault();if(k==='y'||e.shiftKey)rewind(redo,undo);else rewind(undo,redo)}
@@ -2146,7 +2971,10 @@ if(typeof module!=='undefined' && module.exports)module.exports=RasterCache;
     if(key==='caption'&&!validText(value))err('请填写单行标题，最多 60 个字符。');
     current()[key]=key==='x'||key==='y'?Number(value):value.trim();
   });
-  get('ApplyFit').onclick=()=>edit(()=>state.slots.forEach(s=>s.fit=current().fit),'适配方式已应用，包含候选区图片。');
+  get('ApplyFit').onclick=()=>edit(()=>{
+    const fit=current().fit;
+    for(const {slot} of rendered.frames)slot.fit=fit;
+  },'已更新当前版式，候选区保持不变。');
   function choose(i,focus=false) {
     if(i<0||i>=state.slots.length||busy)return;
     if(selected!==i){selected=i;showSelection()}
@@ -2224,6 +3052,7 @@ if(typeof module!=='undefined' && module.exports)module.exports=RasterCache;
           if(first===undefined)first=i;
           const slot=state.slots[i];
           state.slots[i]=slot.photo?{...slot,photo,x:50,y:50}:{...slot,photo};
+          delete state.slots[i].axis; // A measurement belongs to one original image only.
         }
         selected=first;
         if(!replace&&!keepSpare&&count>capacity)state.pattern=autoGrid(count);
@@ -2235,14 +3064,17 @@ if(typeof module!=='undefined' && module.exports)module.exports=RasterCache;
     get(file).onchange=e=>{importFiles(e.target.files,replace);e.target.value=''};
   }
   document.addEventListener('paste',e=>{
-    if(root.hidden||busy||!e.clipboardData?.files.length)return;
+    if(root.hidden||busy||AxisEditor.isOpen()||!e.clipboardData?.files.length)return;
     e.preventDefault();importFiles(e.clipboardData.files);
   });
-  root.ondragover=e=>{e.preventDefault();get('Drop').classList.add('over')};
+  for(const name of ['dragover','drop'])document.addEventListener(name,e=>{
+    if(e.dataTransfer?.types.includes('Files'))e.preventDefault();
+  });
+  root.ondragover=e=>{e.preventDefault();if(!AxisEditor.isOpen())get('Drop').classList.add('over')};
   root.ondragleave=e=>{if(!root.contains(e.relatedTarget))get('Drop').classList.remove('over')};
   root.ondrop=e=>{
     e.preventDefault();get('Drop').classList.remove('over');
-    if(busy)return;
+    if(busy||AxisEditor.isOpen()){dragging=null;return}
     if(dragging!==null)swap(dragging,idx(e));else importFiles(e.dataTransfer.files);
     dragging=null;
   };
@@ -2262,10 +3094,42 @@ if(typeof module!=='undefined' && module.exports)module.exports=RasterCache;
   get('New').onclick=()=>edit(()=>{
     state=initial();selected=0;
   },'已新建空白拼图，可撤销恢复上一份。');
+  const launch=document.getElementById('axisLaunch');
+  function demo(){
+    run('正在本地绘制四张函数示例图…',async()=>{
+      const samples=await FigureAxisDemo.create(),slots=[];
+      for(const {file,caption,axis} of samples){
+        const photo=await photoFrom(file);
+        if(!FigureAxis.valid(axis,photo))err('示例轴框数据无效。');
+        slots.push({...blank(),photo,caption,axis});
+      }
+      edit(()=>{
+        state={...initial(),height:136,pattern:'AB/CD',axisMode:'width',slots};selected=0;
+      },'函数示例 · 切换「原始排版」查看留白差异，再比较「轴框等宽」与「参考字等高」。可撤销返回之前的拼图。');
+    });
+  }
+  get('AxisDemo').onclick=demo;
+  launch.onclick=()=>{
+    if(busy)return;
+    switchMode(true);
+    if(!state.slots.some(s=>s.photo||s.caption))demo();
+    window.scrollTo(0,0);
+  };
+  get('AxisSetup').onclick=()=>AxisEditor.open(rendered.frames,selected,state.axisMode,(items,mode)=>{
+    edit(()=>{
+      for(const {i,axis} of items){
+        if(axis)state.slots[i].axis={...axis};
+        else delete state.slots[i].axis;
+      }
+      state.axisMode=mode;
+    },'已更新标定。对齐只缩放及平移整张图，辅助线不会导出。');
+  });
+  get('AxisMode').onchange=e=>edit(()=>state.axisMode=e.target.value);
+  get('Guides').onchange=e=>view.classList.toggle('no-guides',!e.target.checked);
   get('SaveRecipe').onclick=()=>run('正在生成模板…',async()=>{
     const data=FigureRecipe.create(state);
     saveAs('figure-recipe.json',new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
-    say('已导出纯版式模板，省去原图、文件名、标题和候选区。');
+    say('已导出纯版式模板，不含原图、文件名、标题或图片专属标定。');
   });
   get('OpenRecipe').onclick=()=>get('RecipeFile').click();
   get('RecipeFile').onchange=e=>{
@@ -2280,14 +3144,20 @@ if(typeof module!=='undefined' && module.exports)module.exports=RasterCache;
     });
   };
   get('SaveProof').onclick=()=>{
-    saveAs('figure-proof.json',new Blob([JSON.stringify(proof,null,2)],{type:'application/json'}));
+    const fontAdvice=currentFontAdvice();
+    const report=fontAdvice?{...proof,fontAdvice}:proof;
+    saveAs('figure-proof.json',new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));
     say('已导出本次检查数据，未记录图片、文件名或标题内容。');
   };
   get('Save').onclick=()=>run('正在打包图片…',async()=>{
     const slots=[];
     for(const {photo,...rest} of state.slots)
       slots.push({...rest,photo:photo?{name:photo.name,src:await asData(photo.file)}:null});
-    saveAs('collage.json',new Blob([JSON.stringify({format:'OFC-collage-1',plan:{...state,slots}})],{type:'application/json'}));
+    // A previous release must not silently render a calibrated project unaligned.
+    const plan={...state,slots},calibrated=slots.some(s=>s.axis);
+    const format=calibrated?'OFC-collage-2':'OFC-collage-1';
+    if(!calibrated)delete plan.axisMode;
+    saveAs('collage.json',new Blob([JSON.stringify({format,plan})],{type:'application/json'}));
     say('已生成拼图方案。包含候选区及未裁剪原图，请妥善保存。');
   });
   get('Load').onclick=()=>get('LoadFile').click();
@@ -2300,13 +3170,16 @@ if(typeof module!=='undefined' && module.exports)module.exports=RasterCache;
       let data;
       try{data=JSON.parse(await file.text())}catch{invalid()}
       const s=data?.plan;
-      if(data?.format!=='OFC-collage-1'||typeof s?.pattern!=='string'||s.pattern.length>100)invalid();
+      const calibrated=data?.format==='OFC-collage-2';
+      if((!calibrated&&data?.format!=='OFC-collage-1')||typeof s?.pattern!=='string'||s.pattern.length>100)invalid();
+      if(calibrated?!['off','width','height','text'].includes(s.axisMode):s.axisMode!==undefined)invalid();
       const layout=Mosaic.plan(s);
       if(!layout.ok||!Object.keys(limits).every(k=>validN(k,s[k]))||
          !['light','dark','clear'].includes(s.theme)||!['lower','upper','number','none'].includes(s.labels)||
          ![96,150,300,600,1200].includes(s.dpi)||!Array.isArray(s.slots)||s.slots.length<layout.frames.length||s.slots.length>26)invalid();
       const next=initial();
-      for(const key of Object.keys(next))if(key!=='slots')next[key]=s[key];
+      for(const key of Object.keys(next))if(key!=='slots'&&key!=='axisMode')next[key]=s[key];
+      if(calibrated)next.axisMode=s.axisMode;
       next.slots=[];
       for(const slot of s.slots){
         if(!slot||!['contain','cover'].includes(slot.fit)||!validText(slot.caption)||
@@ -2319,7 +3192,12 @@ if(typeof module!=='undefined' && module.exports)module.exports=RasterCache;
           for(let i=0;i<bytes.length;i++)bytes[i]=raw.charCodeAt(i);
           photo=await photoFrom(new File([bytes],name),pixels(next));
         }
-        next.slots.push({photo,caption:slot.caption,x:slot.x,y:slot.y,fit:slot.fit});
+        const entry={photo,caption:slot.caption,x:slot.x,y:slot.y,fit:slot.fit};
+        if(slot.axis!==undefined){
+          if(!calibrated||!FigureAxis.valid(slot.axis,photo))invalid();
+          entry.axis={...slot.axis};
+        }
+        next.slots.push(entry);
         if(size(next)>maxBytes||pixels(next)>96000000)invalid();
       }
       edit(()=>{state=next;selected=0},'已恢复拼图。');
@@ -2356,17 +3234,41 @@ if(typeof module!=='undefined' && module.exports)module.exports=RasterCache;
     }
     return '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="'+state.width+'mm" height="'+state.height+'mm" viewBox="0 0 '+state.width+' '+state.height+'">'+out.join('')+'</svg>';
   }
+  function currentFontAdvice(){
+    return FigureProof.fontAdvice(proof,get('FontAnchor').value,get('FontTarget').value);
+  }
   function updateProofRows(){
     if(!proof||!get('Proof').open)return;
+    const anchor=get('FontAnchor');
+    const measured=proof.panels.filter(p=>p.textMm!=null);
+    const ids=measured.map(p=>p.id).join('');
+    if(anchor.dataset.ids!==ids){
+      const old=anchor.value;
+      anchor.replaceChildren(...measured.map(p=>new Option('面板 '+p.id,p.id)));
+      if(old&&ids.includes(old))anchor.value=old;
+      anchor.dataset.ids=ids;
+    }
+    const advice=currentFontAdvice();
+    get('FontPanel').hidden=get('RatioColumn').hidden=!advice;
+    get('AxisColumn').hidden=!proof.alignment;
     get('ProofRows').innerHTML=proof.panels.map((p,i)=>{
       const size=p.requiredPx;
       const visible=p.cropped?(p.visiblePercent>99.9?'>99.9%':p.visiblePercent.toFixed(1)+'%'):'100%';
       return '<tr><td><button data-index="'+i+'" aria-pressed="'+(i===selected)+'">'+p.id+'</button></td>'+
         (p.missing?'<td colspan="3">待填入</td>':'<td data-low="'+p.lowDpi+'">'+Math.floor(p.dpi)+(p.lowDpi?' · 偏低':'')+
-         '</td><td>'+visible+'</td><td>'+size.w+' × '+size.h+'</td>')+'</tr>';
+         '</td><td>'+visible+'</td><td>'+size.w+' × '+size.h+'</td>')+
+         (proof.alignment?'<td>'+axisSize(p)+'</td>':'')+
+         (advice?'<td>'+(p.textMm?'× '+advice.factors[p.id].toFixed(3):'—')+'</td>':'')+'</tr>';
     }).join('');
   }
   get('Proof').ontoggle=updateProofRows;
+  get('FontAnchor').onchange=get('FontTarget').onchange=updateProofRows;
+  get('FontHelp').onclick=()=>{
+    get('Proof').open=true;
+    updateProofRows();
+    get('FontAnchor').focus({preventScroll:true});
+    get('Proof').scrollIntoView({block:'center'});
+  };
   get('ProofRows').onclick=e=>{
     const b=e.target.closest('button[data-index]');
     if(b)choose(Number(b.dataset.index),true);
@@ -2377,6 +3279,37 @@ if(typeof module!=='undefined' && module.exports)module.exports=RasterCache;
     for(const node of [view.querySelector(selector),get('Tray').querySelector(selector),
                        get('ProofRows').querySelector('[data-index="'+i+'"]')])
       if(node)node.setAttribute('aria-pressed',String(active));
+  }
+  function axisSize(p){
+    if(!p?.axisMm)return '—';
+    const a=p.axisMm;
+    return a.w.toFixed(2)+' × '+a.h.toFixed(2)+(p.textMm!=null?' / '+p.textMm.toFixed(2):'');
+  }
+  function renderAlignment(s){
+    const usable=s.frames.filter(f=>f.slot.photo&&f.slot.fit!=='cover').length;
+    const a=proof.alignment;
+    const stats=get('AxisStats');
+    const toggle=get('AxisMode');
+    toggle.value=state.axisMode;
+    toggle.disabled=!a;
+    get('AxisSetup').disabled=!usable;
+    get('Guides').disabled=!a;
+    get('FontHelp').hidden=proof.panels.filter(p=>p.textMm!=null).length<2;
+    launch.textContent=state.slots.some(s=>s.photo||s.caption)?'返回图片拼图 →':'体验四图对齐 →';
+    stats.classList.toggle('caution',!!(s.alignment.issues.length||
+      (a?.active&&(a.deltaWidthMm>.1||a.deltaHeightMm>.1))));
+    if(!a){
+      stats.textContent=usable?'点击「标定轴框」批量定位轴线，确认后按左下角对齐。':
+        proof.summary.placed?'铺满裁剪的图片会跳过标定。如需参与，请先改为完整显示。':'导入图片或试用「四图对齐示例」，比较图内坐标轴和刻度字高。';
+      return;
+    }
+    const delta=x=>x.toFixed(2);
+    const metrics=a.count>1?' · 宽差 '+delta(a.deltaWidthMm)+' / 高差 '+delta(a.deltaHeightMm)+
+      (a.deltaTextMm==null?'':' / 字高差 '+delta(a.deltaTextMm))+' mm':' · 再标定一张图即可比较';
+    const skipped=proof.summary.placed-a.count;
+    stats.textContent=s.alignment.issues[0]||
+      ((a.active?'对齐 ':'标定 ')+a.count+' 张'+(skipped?'，跳过 '+skipped+' 张':'')+metrics+
+       (a.active&&(a.deltaWidthMm>.1||a.deltaHeightMm>.1)?'。保持原图比例，未统一的边仍有差异。':''));
   }
   function showSelection(){
     const item=current(), n=rendered.frames.length;
@@ -2389,6 +3322,9 @@ if(typeof module!=='undefined' && module.exports)module.exports=RasterCache;
     get('Remove').disabled=!item.photo&&!item.caption;
     get('Replace').textContent=item.photo?'替换图片':'选择图片';
     const dpiHere=proof.panels[selected]?.dpi;
+    get('AxisData').textContent=proof.panels[selected]?.axisMm?'轴框'+
+      (proof.panels[selected].textMm?' / 字高':'')+'　'+axisSize(proof.panels[selected])+' mm':
+      item.axis&&item.fit==='cover'?'铺满裁剪已暂停该图的标定。':'';
     get('ImageInfo').textContent=item.photo?item.photo.name+' · '+item.photo.w+' × '+item.photo.h+' px'+
       (dpiHere!=null?' · 约 '+Math.floor(dpiHere)+' DPI':''):'支持 PNG、JPEG、WebP 图片。';
   }
@@ -2397,6 +3333,7 @@ if(typeof module!=='undefined' && module.exports)module.exports=RasterCache;
     rendered=s;
     proof=FigureProof.inspect(state,s);
     preview.render(s,state);
+    renderAlignment(s);
     for(const b of get('PickTemplates').children)b.setAttribute('aria-pressed',String(b.dataset.pattern===state.pattern));
     const pattern=Mosaic.templates.find(t=>t.pattern===state.pattern);
     get('Current').textContent=(pattern?.name||'自定义布局')+'　·　'+n+' 个面板';

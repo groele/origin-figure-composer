@@ -27,6 +27,8 @@ const FigurePreview = (() => {
     const label=create(g,'text',{'font-weight':'bold','font-family':'Arial,sans-serif'});
     const caption=create(g,'text',{'font-family':'Arial,sans-serif'});
     const content=create(g,'g');
+    const guide=create(g,'rect',{class:'mc-axis-guide',fill:'none',stroke:'#ed6515',
+      'vector-effect':'non-scaling-stroke','stroke-dasharray':'6 3','stroke-width':'1.7','pointer-events':'none'});
     const outline=create(g,'rect',{class:'mc-outline',fill:'none',stroke:'#099582','stroke-width':'2',
                                  'vector-effect':'non-scaling-stroke'});
     let image=null,clip=null,blank=null,placeholder=null;
@@ -35,6 +37,8 @@ const FigurePreview = (() => {
       attr(g,'aria-label','面板 '+f.id);
       attr(g,'fill',fg);
       box(hit,f);box(outline,f);
+      attr(guide,'display',f.axisMm?'inline':'none');
+      if(f.axisMm)box(guide,f.axisMm);
       const y=f.y+size*1.07;
       text(label,f.tag,f.x,y,size);
       text(caption,slot.caption,f.x+f.offset,y,size);

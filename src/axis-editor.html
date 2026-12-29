@@ -1,0 +1,56 @@
+<dialog id="axEditor" aria-labelledby="axTitle">
+  <div class="ax-head">
+    <h2 id="axTitle">标定图内坐标轴</h2>
+    <span id="axProgress"></span>
+    <button id="axClose" aria-label="关闭并放弃本次标定">关闭</button>
+  </div>
+  <div class="ax-main" id="axMain">
+    <div class="ax-left">
+      <div class="ax-tools">
+        <button class="go" id="axAll">自动定位未标定图</button>
+        <button id="axFind">定位当前图</button>
+        <button id="axPan" aria-pressed="false">移动画面</button>
+        <select id="axZoom" aria-label="标定画面缩放"><option value="1">适合窗口</option><option value="2">放大 2 倍</option><option value="4">放大 4 倍</option><option value="8">放大 8 倍</option></select>
+      </div>
+      <div id="axStage">
+        <svg id="axCanvas" xmlns="http://www.w3.org/2000/svg" aria-label="在图上拖出轴框，或用右侧的像素坐标标定">
+          <image id="axImage" x="0" y="0" preserveAspectRatio="none"/>
+          <g id="axBox">
+            <path id="axShade" fill-rule="evenodd" fill="#113342" fill-opacity=".22"/>
+            <rect id="axFrame" fill="none" stroke="#ee620d" stroke-width="2" vector-effect="non-scaling-stroke"/>
+            <g id="axHandles" fill="#fff" stroke="#cd5209" stroke-width="2"></g>
+          </g>
+          <path id="axMeasure" fill="none" stroke="#007c87" stroke-width="2" vector-effect="non-scaling-stroke"/>
+        </svg>
+      </div>
+      <div id="axList" aria-label="切换待标定的图"></div>
+      <div id="axMessage" role="status" aria-live="polite"></div>
+    </div>
+    <div class="ax-right">
+      <h3 id="axCurrent"></h3>
+      <div class="ax-tools" role="group" aria-label="标定工具">
+        <button id="axDraw" aria-pressed="true">框选坐标轴</button>
+        <button id="axType" aria-pressed="false">测量字高</button>
+      </div>
+      <p id="axHelp"></p>
+      <div class="two">
+        <label>左边界 X<input id="axL" type="number" min="0" step="any"></label>
+        <label>右边界 X<input id="axR" type="number" min="0" step="any"></label>
+        <label>上边界 Y<input id="axT" type="number" min="0" step="any"></label>
+        <label>下边界 Y<input id="axB" type="number" min="0" step="any"></label>
+      </div>
+      <p class="note">原图像素坐标，左上角为原点。请沿轴线中心定位，避开外围文字和图例。</p>
+      <label>参考字高 px · 选填<input id="axText" type="number" min="1" step="any" placeholder="例如刻度字符 0 的高度"></label>
+      <p class="note">选择等字高时，请在每张图上测量同一个字符。墨迹高度与字体设置的磅数不同。</p>
+      <button id="axClear">清除当前标定</button>
+      <p id="axError" role="alert"></p>
+    </div>
+  </div>
+  <div class="ax-foot">
+    <label>应用后
+      <select id="axMode"><option value="width">轴框等宽</option><option value="height">轴框等高</option><option value="text">参考字等高</option><option value="off">仅保存标定</option></select>
+    </label>
+    <button id="axCancel">取消</button>
+    <button id="axApply" class="go">确认并应用</button>
+  </div>
+</dialog>

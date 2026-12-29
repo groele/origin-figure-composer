@@ -1,6 +1,6 @@
 'use strict';
 const assert = require('node:assert/strict');
-const {inspect} = require('./proof.js');
+const {inspect, fontAdvice} = require('./proof.js');
 const {dimensions} = require('./mosaic-export.js');
 
 const state = {width:180, height:120, dpi:300, pt:9};
@@ -89,4 +89,20 @@ for (const dpi of [96, 150, 300, 600, 1200]) {
   assert.equal(r.panels[0].dpi, 300);
   assert.equal(r.panels[0].lowDpi, dpi > 300);
 }
-console.log('Passed print proof geometry, DPI thresholds, crop detection, missing panels and privacy.');
+// Independently scaled panels simulate different preview modes, including
+// equal glyph heights. Their source font recommendations must not change.
+for(const scale of [0.25, 1, 2, 5]){
+  const panels=[
+    {id:'A',textMm:2,axisMm:{w:50,h:32}},
+    {id:'B',textMm:scale,axisMm:{w:40*scale,h:12*scale}},
+    {id:'C',textMm:null}
+  ];
+  const byWidth=fontAdvice({panels},'A');
+  assert.equal(byWidth.target,'width');
+  assert.ok(Math.abs(byWidth.factors.B-1.6)<1e-12);
+  assert.equal(byWidth.factors.C,undefined);
+  assert.equal(fontAdvice({panels},'A','height').factors.B,0.75);
+  assert.equal(fontAdvice({panels},'C').reference,'A');
+  assert.equal(fontAdvice({panels:panels.slice(1)},'A'),null);
+}
+console.log('Passed print proof geometry, DPI thresholds, privacy and font corrections across scales.');

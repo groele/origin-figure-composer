@@ -9,7 +9,7 @@
   const blank = () => ({photo:null,fit:'contain',x:50,y:50,caption:''});
   const initial = () => ({
     width:180,height:120,gap:4,margin:7,pattern:Mosaic.templates[0].pattern,
-    labels:'lower',pt:10,theme:'light',dpi:300,slots:[blank(),blank(),blank()]
+    axisMode:'off',labels:'lower',pt:10,theme:'light',dpi:300,slots:[blank(),blank(),blank()]
   });
   let state=initial(), selected=0, undo=[], redo=[], busy=false, dragging=null;
   const pool=new Set(), rasters=RasterCache.create();
@@ -58,6 +58,7 @@
       while(state.slots.length<layout.frames.length)state.slots.push(blank());
       // Empty cells are meaningful inside the layout. Outside it, retain
       // only actual candidates, including those carrying just a caption.
+      if(!state.slots.some(s=>s.axis))state.axisMode='off';
       const active=current();
       state.slots=state.slots.filter((slot,i)=>i<layout.frames.length||slot.photo||slot.caption);
       if(active&&state.slots.includes(active))selected=state.slots.indexOf(active);
@@ -88,7 +89,7 @@
     get('Exports').scrollIntoView({block:'center'});
   };
   document.addEventListener('keydown',e=>{
-    if(root.hidden||busy||e.isComposing||e.target.closest('input,textarea,select,[contenteditable]'))return;
+    if(root.hidden||busy||AxisEditor.isOpen()||e.isComposing||e.target.closest('input,textarea,select,[contenteditable]'))return;
     if(e.ctrlKey||e.metaKey){
       const k=e.key.toLowerCase();
       if(k==='z'||k==='y'){e.preventDefault();if(k==='y'||e.shiftKey)rewind(redo,undo);else rewind(undo,redo)}
@@ -152,7 +153,10 @@
     if(key==='caption'&&!validText(value))err('请填写单行标题，最多 60 个字符。');
     current()[key]=key==='x'||key==='y'?Number(value):value.trim();
   });
-  get('ApplyFit').onclick=()=>edit(()=>state.slots.forEach(s=>s.fit=current().fit),'适配方式已应用，包含候选区图片。');
+  get('ApplyFit').onclick=()=>edit(()=>{
+    const fit=current().fit;
+    for(const {slot} of rendered.frames)slot.fit=fit;
+  },'已更新当前版式，候选区保持不变。');
   function choose(i,focus=false) {
     if(i<0||i>=state.slots.length||busy)return;
     if(selected!==i){selected=i;showSelection()}
@@ -230,6 +234,7 @@
           if(first===undefined)first=i;
           const slot=state.slots[i];
           state.slots[i]=slot.photo?{...slot,photo,x:50,y:50}:{...slot,photo};
+          delete state.slots[i].axis; // A measurement belongs to one original image only.
         }
         selected=first;
         if(!replace&&!keepSpare&&count>capacity)state.pattern=autoGrid(count);
@@ -241,14 +246,17 @@
     get(file).onchange=e=>{importFiles(e.target.files,replace);e.target.value=''};
   }
   document.addEventListener('paste',e=>{
-    if(root.hidden||busy||!e.clipboardData?.files.length)return;
+    if(root.hidden||busy||AxisEditor.isOpen()||!e.clipboardData?.files.length)return;
     e.preventDefault();importFiles(e.clipboardData.files);
   });
-  root.ondragover=e=>{e.preventDefault();get('Drop').classList.add('over')};
+  for(const name of ['dragover','drop'])document.addEventListener(name,e=>{
+    if(e.dataTransfer?.types.includes('Files'))e.preventDefault();
+  });
+  root.ondragover=e=>{e.preventDefault();if(!AxisEditor.isOpen())get('Drop').classList.add('over')};
   root.ondragleave=e=>{if(!root.contains(e.relatedTarget))get('Drop').classList.remove('over')};
   root.ondrop=e=>{
     e.preventDefault();get('Drop').classList.remove('over');
-    if(busy)return;
+    if(busy||AxisEditor.isOpen()){dragging=null;return}
     if(dragging!==null)swap(dragging,idx(e));else importFiles(e.dataTransfer.files);
     dragging=null;
   };
@@ -268,10 +276,42 @@
   get('New').onclick=()=>edit(()=>{
     state=initial();selected=0;
   },'已新建空白拼图，可撤销恢复上一份。');
+  const launch=document.getElementById('axisLaunch');
+  function demo(){
+    run('正在本地绘制四张函数示例图…',async()=>{
+      const samples=await FigureAxisDemo.create(),slots=[];
+      for(const {file,caption,axis} of samples){
+        const photo=await photoFrom(file);
+        if(!FigureAxis.valid(axis,photo))err('示例轴框数据无效。');
+        slots.push({...blank(),photo,caption,axis});
+      }
+      edit(()=>{
+        state={...initial(),height:136,pattern:'AB/CD',axisMode:'width',slots};selected=0;
+      },'函数示例 · 切换「原始排版」查看留白差异，再比较「轴框等宽」与「参考字等高」。可撤销返回之前的拼图。');
+    });
+  }
+  get('AxisDemo').onclick=demo;
+  launch.onclick=()=>{
+    if(busy)return;
+    switchMode(true);
+    if(!state.slots.some(s=>s.photo||s.caption))demo();
+    window.scrollTo(0,0);
+  };
+  get('AxisSetup').onclick=()=>AxisEditor.open(rendered.frames,selected,state.axisMode,(items,mode)=>{
+    edit(()=>{
+      for(const {i,axis} of items){
+        if(axis)state.slots[i].axis={...axis};
+        else delete state.slots[i].axis;
+      }
+      state.axisMode=mode;
+    },'已更新标定。对齐只缩放及平移整张图，辅助线不会导出。');
+  });
+  get('AxisMode').onchange=e=>edit(()=>state.axisMode=e.target.value);
+  get('Guides').onchange=e=>view.classList.toggle('no-guides',!e.target.checked);
   get('SaveRecipe').onclick=()=>run('正在生成模板…',async()=>{
     const data=FigureRecipe.create(state);
     saveAs('figure-recipe.json',new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
-    say('已导出纯版式模板，省去原图、文件名、标题和候选区。');
+    say('已导出纯版式模板，不含原图、文件名、标题或图片专属标定。');
   });
   get('OpenRecipe').onclick=()=>get('RecipeFile').click();
   get('RecipeFile').onchange=e=>{
@@ -286,14 +326,20 @@
     });
   };
   get('SaveProof').onclick=()=>{
-    saveAs('figure-proof.json',new Blob([JSON.stringify(proof,null,2)],{type:'application/json'}));
+    const fontAdvice=currentFontAdvice();
+    const report=fontAdvice?{...proof,fontAdvice}:proof;
+    saveAs('figure-proof.json',new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));
     say('已导出本次检查数据，未记录图片、文件名或标题内容。');
   };
   get('Save').onclick=()=>run('正在打包图片…',async()=>{
     const slots=[];
     for(const {photo,...rest} of state.slots)
       slots.push({...rest,photo:photo?{name:photo.name,src:await asData(photo.file)}:null});
-    saveAs('collage.json',new Blob([JSON.stringify({format:'OFC-collage-1',plan:{...state,slots}})],{type:'application/json'}));
+    // A previous release must not silently render a calibrated project unaligned.
+    const plan={...state,slots},calibrated=slots.some(s=>s.axis);
+    const format=calibrated?'OFC-collage-2':'OFC-collage-1';
+    if(!calibrated)delete plan.axisMode;
+    saveAs('collage.json',new Blob([JSON.stringify({format,plan})],{type:'application/json'}));
     say('已生成拼图方案。包含候选区及未裁剪原图，请妥善保存。');
   });
   get('Load').onclick=()=>get('LoadFile').click();
@@ -306,13 +352,16 @@
       let data;
       try{data=JSON.parse(await file.text())}catch{invalid()}
       const s=data?.plan;
-      if(data?.format!=='OFC-collage-1'||typeof s?.pattern!=='string'||s.pattern.length>100)invalid();
+      const calibrated=data?.format==='OFC-collage-2';
+      if((!calibrated&&data?.format!=='OFC-collage-1')||typeof s?.pattern!=='string'||s.pattern.length>100)invalid();
+      if(calibrated?!['off','width','height','text'].includes(s.axisMode):s.axisMode!==undefined)invalid();
       const layout=Mosaic.plan(s);
       if(!layout.ok||!Object.keys(limits).every(k=>validN(k,s[k]))||
          !['light','dark','clear'].includes(s.theme)||!['lower','upper','number','none'].includes(s.labels)||
          ![96,150,300,600,1200].includes(s.dpi)||!Array.isArray(s.slots)||s.slots.length<layout.frames.length||s.slots.length>26)invalid();
       const next=initial();
-      for(const key of Object.keys(next))if(key!=='slots')next[key]=s[key];
+      for(const key of Object.keys(next))if(key!=='slots'&&key!=='axisMode')next[key]=s[key];
+      if(calibrated)next.axisMode=s.axisMode;
       next.slots=[];
       for(const slot of s.slots){
         if(!slot||!['contain','cover'].includes(slot.fit)||!validText(slot.caption)||
@@ -325,7 +374,12 @@
           for(let i=0;i<bytes.length;i++)bytes[i]=raw.charCodeAt(i);
           photo=await photoFrom(new File([bytes],name),pixels(next));
         }
-        next.slots.push({photo,caption:slot.caption,x:slot.x,y:slot.y,fit:slot.fit});
+        const entry={photo,caption:slot.caption,x:slot.x,y:slot.y,fit:slot.fit};
+        if(slot.axis!==undefined){
+          if(!calibrated||!FigureAxis.valid(slot.axis,photo))invalid();
+          entry.axis={...slot.axis};
+        }
+        next.slots.push(entry);
         if(size(next)>maxBytes||pixels(next)>96000000)invalid();
       }
       edit(()=>{state=next;selected=0},'已恢复拼图。');
@@ -362,17 +416,41 @@
     }
     return '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="'+state.width+'mm" height="'+state.height+'mm" viewBox="0 0 '+state.width+' '+state.height+'">'+out.join('')+'</svg>';
   }
+  function currentFontAdvice(){
+    return FigureProof.fontAdvice(proof,get('FontAnchor').value,get('FontTarget').value);
+  }
   function updateProofRows(){
     if(!proof||!get('Proof').open)return;
+    const anchor=get('FontAnchor');
+    const measured=proof.panels.filter(p=>p.textMm!=null);
+    const ids=measured.map(p=>p.id).join('');
+    if(anchor.dataset.ids!==ids){
+      const old=anchor.value;
+      anchor.replaceChildren(...measured.map(p=>new Option('面板 '+p.id,p.id)));
+      if(old&&ids.includes(old))anchor.value=old;
+      anchor.dataset.ids=ids;
+    }
+    const advice=currentFontAdvice();
+    get('FontPanel').hidden=get('RatioColumn').hidden=!advice;
+    get('AxisColumn').hidden=!proof.alignment;
     get('ProofRows').innerHTML=proof.panels.map((p,i)=>{
       const size=p.requiredPx;
       const visible=p.cropped?(p.visiblePercent>99.9?'>99.9%':p.visiblePercent.toFixed(1)+'%'):'100%';
       return '<tr><td><button data-index="'+i+'" aria-pressed="'+(i===selected)+'">'+p.id+'</button></td>'+
         (p.missing?'<td colspan="3">待填入</td>':'<td data-low="'+p.lowDpi+'">'+Math.floor(p.dpi)+(p.lowDpi?' · 偏低':'')+
-         '</td><td>'+visible+'</td><td>'+size.w+' × '+size.h+'</td>')+'</tr>';
+         '</td><td>'+visible+'</td><td>'+size.w+' × '+size.h+'</td>')+
+         (proof.alignment?'<td>'+axisSize(p)+'</td>':'')+
+         (advice?'<td>'+(p.textMm?'× '+advice.factors[p.id].toFixed(3):'—')+'</td>':'')+'</tr>';
     }).join('');
   }
   get('Proof').ontoggle=updateProofRows;
+  get('FontAnchor').onchange=get('FontTarget').onchange=updateProofRows;
+  get('FontHelp').onclick=()=>{
+    get('Proof').open=true;
+    updateProofRows();
+    get('FontAnchor').focus({preventScroll:true});
+    get('Proof').scrollIntoView({block:'center'});
+  };
   get('ProofRows').onclick=e=>{
     const b=e.target.closest('button[data-index]');
     if(b)choose(Number(b.dataset.index),true);
@@ -383,6 +461,37 @@
     for(const node of [view.querySelector(selector),get('Tray').querySelector(selector),
                        get('ProofRows').querySelector('[data-index="'+i+'"]')])
       if(node)node.setAttribute('aria-pressed',String(active));
+  }
+  function axisSize(p){
+    if(!p?.axisMm)return '—';
+    const a=p.axisMm;
+    return a.w.toFixed(2)+' × '+a.h.toFixed(2)+(p.textMm!=null?' / '+p.textMm.toFixed(2):'');
+  }
+  function renderAlignment(s){
+    const usable=s.frames.filter(f=>f.slot.photo&&f.slot.fit!=='cover').length;
+    const a=proof.alignment;
+    const stats=get('AxisStats');
+    const toggle=get('AxisMode');
+    toggle.value=state.axisMode;
+    toggle.disabled=!a;
+    get('AxisSetup').disabled=!usable;
+    get('Guides').disabled=!a;
+    get('FontHelp').hidden=proof.panels.filter(p=>p.textMm!=null).length<2;
+    launch.textContent=state.slots.some(s=>s.photo||s.caption)?'返回图片拼图 →':'体验四图对齐 →';
+    stats.classList.toggle('caution',!!(s.alignment.issues.length||
+      (a?.active&&(a.deltaWidthMm>.1||a.deltaHeightMm>.1))));
+    if(!a){
+      stats.textContent=usable?'点击「标定轴框」批量定位轴线，确认后按左下角对齐。':
+        proof.summary.placed?'铺满裁剪的图片会跳过标定。如需参与，请先改为完整显示。':'导入图片或试用「四图对齐示例」，比较图内坐标轴和刻度字高。';
+      return;
+    }
+    const delta=x=>x.toFixed(2);
+    const metrics=a.count>1?' · 宽差 '+delta(a.deltaWidthMm)+' / 高差 '+delta(a.deltaHeightMm)+
+      (a.deltaTextMm==null?'':' / 字高差 '+delta(a.deltaTextMm))+' mm':' · 再标定一张图即可比较';
+    const skipped=proof.summary.placed-a.count;
+    stats.textContent=s.alignment.issues[0]||
+      ((a.active?'对齐 ':'标定 ')+a.count+' 张'+(skipped?'，跳过 '+skipped+' 张':'')+metrics+
+       (a.active&&(a.deltaWidthMm>.1||a.deltaHeightMm>.1)?'。保持原图比例，未统一的边仍有差异。':''));
   }
   function showSelection(){
     const item=current(), n=rendered.frames.length;
@@ -395,6 +504,9 @@
     get('Remove').disabled=!item.photo&&!item.caption;
     get('Replace').textContent=item.photo?'替换图片':'选择图片';
     const dpiHere=proof.panels[selected]?.dpi;
+    get('AxisData').textContent=proof.panels[selected]?.axisMm?'轴框'+
+      (proof.panels[selected].textMm?' / 字高':'')+'　'+axisSize(proof.panels[selected])+' mm':
+      item.axis&&item.fit==='cover'?'铺满裁剪已暂停该图的标定。':'';
     get('ImageInfo').textContent=item.photo?item.photo.name+' · '+item.photo.w+' × '+item.photo.h+' px'+
       (dpiHere!=null?' · 约 '+Math.floor(dpiHere)+' DPI':''):'支持 PNG、JPEG、WebP 图片。';
   }
@@ -403,6 +515,7 @@
     rendered=s;
     proof=FigureProof.inspect(state,s);
     preview.render(s,state);
+    renderAlignment(s);
     for(const b of get('PickTemplates').children)b.setAttribute('aria-pressed',String(b.dataset.pattern===state.pattern));
     const pattern=Mosaic.templates.find(t=>t.pattern===state.pattern);
     get('Current').textContent=(pattern?.name||'自定义布局')+'　·　'+n+' 个面板';

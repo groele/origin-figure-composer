@@ -1,14 +1,28 @@
-# 科研组图助手 0.5.0-dev
+# 科研组图助手 0.5.0-dev.2
 
 **Origin Figure Composer** 可以按毫米规划 Origin 坐标轴框，也可以把来自不同软件的图片拼成一张科研图，导出可继续排版的 PowerPoint 幻灯片。
 
-这是开发预览。用新版桌面 Chrome 或 Edge 打开本目录的 **Workbench.html** 即可离线拼图，无需 Office 或 Origin。当前 [公开稳定版 v0.4.0](https://github.com/groele/origin-figure-composer/releases/tag/v0.4.0) 不含本次新增的工具栏、版式模板和印前检查。
+这是开发预览。用新版桌面 Chrome 或 Edge 打开本目录的 **Workbench.html** 即可离线拼图，无需 Office 或 Origin。当前 [公开稳定版 v0.4.0](https://github.com/groele/origin-figure-composer/releases/tag/v0.4.0) 不含本次新增的轴框标定、字高对齐、工具栏、版式模板和印前检查。
 
-[工具栏安装与验收](native/INSTALL.md) · [模块和扩展计划](CORE.md) · [Origin C 试验](native/README.md) · [测试结果](TESTS.md) · [原始设计](Origin-Figure-Design.md)
+[工具栏安装与验收](native/INSTALL.md) · [Matplotlib 接入](integrations/README.md) · [模块和扩展计划](CORE.md) · [Origin C 试验](native/README.md) · [测试结果](TESTS.md) · [原始设计](Origin-Figure-Design.md)
+
+## 先看四张图如何对齐
+
+打开工作台，点 **体验四图对齐 →**。切换「原始排版」和「轴框等宽」，观察不同的留白如何影响同一列的纵轴位置。再切到「参考字等高」，看四张图的刻度数字和轴框宽度怎样变化。这里使用四张函数示意图，实际放置尺寸见「印前检查」。
+
+### 换成自己的图
+
+1. 在「图片拼图与 PPT」导入图片，让需要对齐的图保持「完整显示」。点 **标定轴框 → 自动定位未标定图**，逐张检查橙色标记。自动定位适合单个矩形轴框或左、下两条轴线清晰的图。遇到多轴、断轴、密集网格或照片时，请手动框选需要比较的区域。
+2. 放大并拖动角点，或填入原图像素坐标，让边界穿过轴线中心。需要比较字号时，点「测量字高」，在各图相同字体的同一个刻度字符上，从墨迹上缘拖到下缘，例如数字 0。确认前可取消全部修改。
+3. 选 **轴框等宽**、**轴框等高** 或 **参考字等高** 后确认。工作台对齐各自可用区域内的左、下边距，保留完整图片和原比例。轴框宽高比或文字比例不同，就需要选择优先项。预览上方会给出其余差值，单位为毫米。辅助线只在预览中显示。
+4. 若要兼顾轴框等宽和字高，先选等宽，点 **查看源图字号调整建议**，指定参照面板和调整目标。调整目标可独立选择轴框等宽或等高，切换预览不会改变倍率。假设某图建议倍率为 1.25，原来刻度为 8 pt，可在 Origin 中试用 10 pt，保持图页和轴框尺寸重新导出。替换后请重新标定。倍率是按墨迹高度估算的，无法从像素反推出原始磅数或直接重排图内文字。
+
+标定绑定到图片，随图片换位。候选区和「铺满裁剪」图片暂停参与对齐，移回并完整显示可恢复。保存带标定的工程需要本版本或更高版本才能重开。分享版式时请导出模板，下一批图单独标定。
 
 ## 快速开始
 
 - **从 Origin 取图**。用「Origin 组图」设置行列和图窗短名，在「从 Origin 批量取图」下载 layout.json。用工具栏 Capture 选择该方案。回到「图片拼图与 PPT」，点击「打开拼图」载入生成的 origin-collage.json。取图按短名取整页 PNG，保留纸张、行列和顺序，使用新的等距图片网格。原生工具处于试用阶段，尚待 Windows Origin 实机验证，不含 OPX。
+- **从 Matplotlib 取图**。将 integrations/matplotlib_ofc.py 放在绘图脚本旁，调用 `save_collage("plots.json", [ax1, ax2])`。每个轴来自一张不同的 Figure。打开拼图后直接使用随图传入的轴框。脚本检测选定轴的文字边界并提示源图越界。
 - **复用版式**。点「导出模板」，以后在另一个项目点「套用模板」。版式会调整页面、适配方式、裁剪位置、编号、字号等，本地图片和标题按原顺序保留。模板较大时会重新纳入候选区，请复核。新建和套用都支持撤销。
 - **检查成品**。展开「印前检查」，查看每张图的实际有效 DPI、可见比例和建议可见像素。点击面板编号定位，再按需调整尺寸或更换高分辨率原图。目标 DPI 跟随 PNG 选项，低于目标时会提示，仍可导出。
 - **导出汇报文件**。选择 PowerPoint 16∶9 或 4∶3，点击「导出组图」定位按钮，再选择 PPTX。原图的图内文字仍是像素，自动编号和手填标题可作为独立文本框编辑。
@@ -23,6 +37,7 @@
 
 | 软件或场景 | 交换方式 | 保留的内容 |
 |---|---|---|
+| Matplotlib | 从 Python 脚本写出 OFC-collage-2 | 完整图页、指定轴框和可选字高，曲线数据留在 Python |
 | PowerPoint、Word、Excel | 读取 .pptx、.docx、.xlsx | 按包内媒体文件名排列的内嵌位图。原文档中的页面顺序、裁剪、图表数据和文字框不会还原 |
 | PowerPoint、兼容的演示软件 | 导出 .pptx | 一页、独立图片与文字框，按所选页面尺寸输出，透明背景转白底 |
 | Word、WPS、投稿系统 | 导出 .png 或复制图片 | 扁平位图，96、150、300、600、1200 DPI 可选。浏览器拒绝剪贴板权限时请下载后插入 |
@@ -51,7 +66,7 @@
 
 ## 交付范围
 
-Origin-Figure-Design.html 提供可互动的设计说明，Origin-Figure-Design.md 可维护。文档中 P0 至 V2 是规划。现有原型只实现其中一部分。模板版本迁移、真实外边界自动测量、原生图窗预览、图源自动恢复、字体替换识别、PDF 验收和 OPX 安装尚未完成。
+Origin-Figure-Design.html 提供可互动的设计说明，Origin-Figure-Design.md 可维护。文档中 P0 至 V2 是规划。现有原型只实现其中一部分。模板版本迁移、原生图层与文字外边界直接读取、原生图窗预览、图源自动恢复、字体替换识别、PDF 验收和 OPX 安装尚未完成。
 
 当前核心计算在浏览器中执行，Origin C 只消费指定网格并检查结果。后续原生实现应共享几何测试样本，遇到输出差异须显式报告。工程与数据另行归档。开源参考、许可与采用边界详见设计第 09 节。离线页面内置 [PptxGenJS 4.0.1](https://github.com/gitbrent/PptxGenJS) 及其打包依赖，来源、校验值与许可详见 [第三方声明](vendor/NOTICES.txt)。早期设计文档中的依赖和功能范围以当时原型为准。
 
@@ -61,8 +76,8 @@ Origin-Figure-Design.html 提供可互动的设计说明，Origin-Figure-Design.
 |---|---|
 | origin-collage.json | Origin 取图结果，使用与拼图工程相同的格式，含完整图及图名 |
 | figure-recipe.json | OFC-recipe-1 模板，含可见面板的适配规则和焦点，不含图像、文件名或标题文本 |
-| figure-proof.json | OFC-proof-1 检查报告，含逐面板几何、字号、清晰度与裁剪比例 |
-| collage.json | 独立的 OFC-collage-1 图片拼图方案，含全部原图和候选区 |
+| figure-proof.json | OFC-proof-1 检查报告，含逐面板几何、字号、清晰度、裁剪比例和已标定的轴框及字高差值 |
+| collage.json | 含全部原图和候选区。无标定写 OFC-collage-1，含标定写 OFC-collage-2 |
 | layout.json | 保存和重新打开 Origin 规划方案，保留各面板外伸量和字号偏好 |
 | grid.json | 供原生代码生成器使用的规则网格，不包含字号或实际研究数据 |
 | frames.csv | 以毫米导出轴框坐标与尺寸 |
@@ -84,4 +99,4 @@ python -B src/benchmark.py
 python -B src/plugin.py --output OriginFigureComposer.zip
 ~~~
 
-推荐 Node.js 20 及以上版本与 Python 3.12。默认检查不需要网络，包含构建一致性、布局、图片头、Office 媒体、PNG 与原生代码生成器测试。加上 `--browser` 运行两套工作台和设计页的离线回归，需 Python Playwright 和 Chromium，可用 OFC_CHROMIUM 指定可执行文件。使用 `--all` 会额外启动 LibreOffice 和 Inkscape 做互操作验证。基准脚本输出 JSON，工具栏打包命令须指定新的目标文件。第三方应用依赖与实机验证范围见 [TESTS.md](TESTS.md)。以上检查都不会启动 Origin。
+推荐 Node.js 20 及以上版本与 Python 3.12。默认检查不需要网络，包含构建一致性、布局、图片头、Office 媒体、PNG 与原生代码生成器测试。加上 `--browser` 运行两套工作台和设计页的离线回归，需 Python Playwright 和 Chromium，可用 OFC_CHROMIUM 指定可执行文件。使用 `--all` 会增加 Matplotlib 图表样本测试，启动 LibreOffice 和 Inkscape 做互操作验证。基准脚本输出 JSON，工具栏打包命令须指定新的目标文件。第三方应用依赖与实机验证范围见 [TESTS.md](TESTS.md)。以上检查都不会启动 Origin。

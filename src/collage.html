@@ -3,6 +3,7 @@
   <button class="go" id="mcAdd">＋ 添加图片</button>
   <input type="file" id="mcFiles" multiple hidden accept=".png,.jpeg,.jpg,.webp,.pptx,.docx,.xlsx">
   <button id="mcOffice">从 Office 提取</button>
+  <button id="mcAxisDemo" title="打开四张数学函数图的示例，可撤销">四图对齐示例</button>
   <input type="file" id="mcOfficeFile" hidden accept=".pptx,.docx,.xlsx">
   <span class="mc-spacer"></span>
   <button id="mcUndo">撤销</button><button id="mcRedo">重做</button>
@@ -49,6 +50,22 @@
 </div>
 <div class="mc-pane mc-center">
   <div class="mc-top"><h2>拼图预览</h2><span id="mcCount"></span></div>
+  <div class="mc-align">
+    <div class="mc-align-tools">
+      <button id="mcAxisSetup" class="go">标定轴框</button>
+      <label>对齐方式
+        <select id="mcAxisMode">
+          <option value="off">原始排版</option>
+          <option value="width">轴框等宽</option>
+          <option value="height">轴框等高</option>
+          <option value="text">参考字等高</option>
+        </select>
+      </label>
+      <label><input type="checkbox" id="mcGuides" checked>辅助线</label>
+    </div>
+    <p id="mcAxisStats" role="status"></p>
+    <button id="mcFontHelp" hidden>查看源图字号调整建议 ↓</button>
+  </div>
   <div id="mcDrop">
     <svg id="mcView" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="点击框选择面板，双击添加或替换图片"></svg>
   </div>
@@ -59,8 +76,15 @@
     <details id="mcProof">
       <summary>印前检查 <span id="mcProofSummary"></span></summary>
       <p class="note">按成品尺寸和实际可见像素估算有效 DPI。点击编号可选中原图。清晰度提示不影响导出。</p>
+      <div id="mcFontPanel" hidden>
+        <div class="mc-font-options">
+          <label>参照面板 <select id="mcFontAnchor"></select></label>
+          <label>调整目标 <select id="mcFontTarget"><option value="width">轴框等宽</option><option value="height">轴框等高</option></select></label>
+        </div>
+        <p class="note">按调整目标估算，切换预览不影响建议。请在源软件中将刻度字号乘以表中倍率，重新导出并复核。适用于相同字体、同一字符且图页和轴框尺寸不变的情况。</p>
+      </div>
       <div class="mc-check-scroll">
-        <table><thead><tr><th>面板</th><th>有效 DPI</th><th>可见面积</th><th>建议可见像素</th></tr></thead>
+        <table><thead><tr><th>面板</th><th>有效 DPI</th><th>可见面积</th><th>建议可见像素</th><th id="mcAxisColumn" hidden>轴框 / 字高 mm</th><th id="mcRatioColumn" hidden>源字号倍率</th></tr></thead>
           <tbody id="mcProofRows"></tbody>
         </table>
       </div>
@@ -84,6 +108,7 @@
   <div class="flex"><button id="mcReplace">选择图片</button><button id="mcRemove">移除</button></div>
   <input type="file" id="mcReplacement" hidden accept=".png,.jpeg,.jpg,.webp">
   <p id="mcImageInfo" class="note"></p>
+  <p id="mcAxisData" class="note"></p>
   <div class="flex"><button id="mcBack">向前移</button><button id="mcNext">向后移</button></div>
   <label>面板标题<input id="mcCaption" type="text" placeholder="可选，最多 60 字符" maxlength="60"></label>
   <label>图片适配<select id="mcFit"><option value="contain">完整显示 · 保留原比例</option><option value="cover">铺满裁剪 · 保留原比例</option></select></label>
@@ -92,7 +117,7 @@
     <label>裁剪位置 · 上下<input id="mcY" type="range" min="0" max="100" step="1"></label>
     <p class="note">裁剪可能隐藏刻度或比例尺，请复核后导出。</p>
   </div>
-  <button id="mcApplyFit">全部使用此适配方式</button>
+  <button id="mcApplyFit">应用到当前版式全部面板</button>
   <h3 class="divider">编号与文字</h3>
   <div class="two">
     <label>自动编号<select id="mcLabels"><option value="lower">(a)</option><option value="upper">A</option><option value="number">1</option><option value="none">无</option></select></label>

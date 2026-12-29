@@ -43,7 +43,7 @@ aside:last-child>div{min-width:0}
 }
 /*COLLAGE_STYLE*/
 </style></head><body>
-<header><b>科研组图助手</b><small>0.5.0-dev · 离线工作台</small>
+<header><b>科研组图助手</b><small>0.5.0-dev.2 · 离线工作台</small>
 <nav id="modeBar" aria-label="工具切换"><button id="tabOrigin" aria-pressed="true">Origin 组图</button><button id="tabCollage" aria-pressed="false">图片拼图与 PPT</button></nav><span class="spacer"></span>
 <button id="undo">撤销</button><button id="redo">重做</button><button id="load">打开方案</button><input type="file" accept=".json" id="file" hidden style="display:none"><button id="save">保存方案</button></header>
 <div id="alert" role="alert" hidden></div>
@@ -88,6 +88,7 @@ aside:last-child>div{min-width:0}
 <div class="canvas"><svg id="svg" xmlns="http://www.w3.org/2000/svg" aria-label="模拟绘图区，选择子图可编辑"></svg></div>
 <div class="stats" id="stats"></div>
 <div class="wrap"><div id="msg" role="status"></div>
+<div class="mc-launch"><span>已有导出图？按图内坐标轴或刻度字高对齐。</span><button id="axisLaunch">体验四图对齐 →</button></div>
 <p class="note">曲线为示意，编号用于定位。点击轴框或图名编辑，聚焦轴框后可用方向键切换。下表坐标以页面左上角为原点，单位为 mm。</p>
 <details id="batch"><summary>批量粘贴图窗短名</summary>
 <label for="batchNames">按从左到右、从上到下的顺序粘贴，用换行、空格或逗号分隔。应用后保留各位置的外伸量，请按新图复核。</label>

@@ -3,6 +3,7 @@
 const FigureScene = (() => {
   'use strict';
   const planner = typeof module !== 'undefined' && module.exports ? require('./mosaic.js') : Mosaic;
+  const aligner = typeof module !== 'undefined' && module.exports ? require('./axis-align.js') : FigureAxis;
   const mmPerPoint = 25.4 / 72;
 
   function place(slot, area) {
@@ -45,9 +46,30 @@ const FigureScene = (() => {
       if (!box) missing++;
       return {...f, tag, offset, slot, area, box, source};
     });
+    // Temporarily pause alignment when every marked photo is cropped or
+    // parked in the tray. Restore the preference when it returns.
+    const enabled=state.axisMode&&frames.some(f=>f.slot.axis&&f.slot.photo&&f.slot.fit!=='cover');
+    const alignment=aligner.apply(frames,enabled?state.axisMode:'off');
+    issues.push(...alignment.issues);
+    // The SVG preview and exporter use three decimal places in mm. Avoid
+    // writing a zero-sized image if an extreme calibration shrinks a panel.
+    for(const {box,id} of frames){
+      if(box && Number(Math.min(box.w,box.h).toFixed(3))===0)
+        issues.push('面板 '+id+' 图片过小，导出后可能消失。请检查轴框、参考字高或放大版面。');
+    }
+    // Measure even with alignment off so users can see the original mismatch.
+    if(!alignment.active&&alignment.count){
+      for(const frame of frames){
+        const {slot,box}=frame;
+        if(!box||slot.fit==='cover'||!aligner.valid(slot.axis,slot.photo))continue;
+        const a=slot.axis,k=box.w/slot.photo.w;
+        frame.axisMm={x:box.x+a.x*k,y:box.y+a.y*k,w:a.w*k,h:a.h*k};
+        frame.textMm=a.textPx?a.textPx*k:null;
+      }
+    }
     const fg = state.theme === 'dark' ? '#ffffff' : '#192d39';
     const bg = state.theme === 'dark' ? '#162e3a' : state.theme === 'light' ? '#ffffff' : 'transparent';
-    return {frames, missing, issues, line, fg, bg};
+    return {frames, missing, issues, line, fg, bg, alignment};
   }
 
   return Object.freeze({compose});

@@ -1,0 +1,48 @@
+.mc-align,.mc-align-tools,.ax-tools,.ax-foot,.ax-head,#axList{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.mc-align{display:block;border-block:1px solid #dce9e8;padding:10px 16px;background:#f7fbfa}
+.mc-align .mc-align-tools label{margin:0;display:flex;gap:6px;align-items:center}
+.mc-align-tools select,#axZoom,.ax-foot select{width:auto;margin:0}
+.mc-align-tools button,.mc-align-tools select{font-size:13px;padding:5px 9px}
+#mcAxisStats{font-size:13px;margin:6px 0 0;color:#245f59}
+#mcAxisStats.caution,#axError{color:#a54020}
+#mcFontHelp{padding:3px 0 0;background:none;border:0;font-size:12px;color:#086957;text-decoration:underline}
+#mcFontPanel label{display:flex;gap:8px;align-items:center}
+.mc-font-options{display:flex;gap:8px 20px;flex-wrap:wrap}
+.mc-font-options select{margin:0;width:auto}
+#mcView.no-guides .mc-axis-guide{display:none}
+#mcAxisData{margin-bottom:8px;color:#196960}
+#mcAxisData:empty,#axError:empty{display:none}
+#axEditor{width:min(1120px,96vw);padding:0;max-height:95vh;color:var(--ink);border:0;border-radius:12px;box-shadow:0 16px 64px #102f3c50}
+#axEditor::backdrop{background:#0b222ecc}
+.ax-head{padding:12px 20px;background:#102f3c;color:white}
+.ax-head h2{margin:0}
+.ax-head span{color:#b9d9dd;font-size:13px}
+.ax-head button{margin-left:auto;background:transparent;color:white;border-color:#88a4a9}
+.ax-main{display:grid;grid-template-columns:minmax(0,1fr) 265px;gap:20px;padding:16px 20px 8px}
+.ax-left,.ax-right{min-width:0}
+.ax-right h3{margin:4px 0 10px}
+.ax-right p{font-size:13px;margin:8px 0}
+.ax-right .note{font-size:12px}
+.ax-right input{padding:6px}
+.ax-main button[aria-pressed=true]{color:#0c5f55;border-color:#148879;background:#e1f6f0}
+.ax-tools button{font-size:13px}
+#axZoom{margin-left:auto;font-size:13px}
+#axStage{width:100%;display:flex;height:clamp(285px,54vh,600px);margin:12px 0;overflow:auto;border:1px solid var(--line);background:#e3ecea;border-radius:5px}
+#axCanvas{display:block;flex:none;margin:auto;touch-action:none;user-select:none;cursor:crosshair;box-shadow:0 1px 6px #113c4620;background:white}
+#axHandles circle{cursor:move}
+#axCanvas.ax-pan,#axCanvas.ax-pan circle{cursor:grab}
+#axList button{font-size:13px;padding:4px 8px}
+#axList button[data-marked=true]::after{content:' ✓';color:#177568}
+#axMessage{margin-top:8px;color:#355f65;font-size:13px}
+.ax-foot{padding:12px 20px;background:#f5f9f8;border-top:1px solid var(--line)}
+.ax-foot label{margin-right:auto;display:flex;align-items:center;gap:7px}
+@media(max-width:780px){
+ .ax-main{grid-template-columns:minmax(0,1fr);padding:12px;gap:10px}
+ .ax-head,.ax-foot{padding:10px 12px}
+ #axStage{height:36vh;min-height:190px}
+ #axZoom{margin-left:0}
+ .ax-foot label{width:100%}
+ .ax-foot button{flex:1}
+}
+.mc-launch{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between;padding:8px 0;color:#415961;font-size:13px}
+.mc-launch button{font-size:13px;color:#086951;border-color:#9fc7bc}

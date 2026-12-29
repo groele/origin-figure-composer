@@ -33,12 +33,13 @@ def build():
     parts["OFFICE_VENDOR"] = "/*\n" + notices + "\n*/\n" + bundle
     parts["COLLAGE_TOOLS"] = "\n".join(read("src/" + name + ".js") for name in
                                           ("mosaic", "image-header", "office-media", "mosaic-export",
+                                           "axis-align", "axis-detect", "axis-demo", "axis-editor",
                                            "figure-scene", "figure-preview", "recipe", "proof", "raster-cache", "collage"))
-    parts["COLLAGE_STYLE"] = read("src/collage.css")
+    parts["COLLAGE_STYLE"] = read("src/collage.css") + "\n" + read("src/axis-editor.css")
     page = read("src/workbench.html")
     if page.count("<!--COLLAGE_BODY-->") != 1:
         raise ValueError("Missing collage markup slot")
-    page = page.replace("<!--COLLAGE_BODY-->", read("src/collage.html"))
+    page = page.replace("<!--COLLAGE_BODY-->", read("src/collage.html") + "\n" + read("src/axis-editor.html"))
     for name, content in parts.items():
         marker = f"/*{name}*/"
         if page.count(marker) != 1 or "</script" in content.lower():
